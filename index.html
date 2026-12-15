@@ -3025,15 +3025,33 @@
     })();
   </script>
   <script>
-    // Santa's sleigh flight controller: swoops horizontally downward from upper-left,
-    // flares smoothly to land on the bottom snowbank, rests ~2.8s, then pitches up
-    // and takes off toward the top-right sky before cycling again.
+    // Santa's sleigh flight controller: weaves gracefully side to side across
+    // the night sky (getting closer on each pass), flares smoothly to land on
+    // the bottom snowbank, pauses ~2.8s with blinking red noses, then lifts off
+    // and weaves back upward to the top of the sky in a continuous cycle.
     (() => {
       const el = document.getElementById("santa-flight");
-      if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const rig = el && el.querySelector(".santa-rig");
+      if (!el || !rig || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-      const DESCENT = 7.4, LANDED = 2.8, TAKEOFF = 7.4, REST = 3.8;
-      const CYCLE = DESCENT + LANDED + TAKEOFF + REST;
+      const P1 = 4.2, T1 = 0.45, P2 = 4.4, T2 = 0.45, P3 = 4.5;
+      const LANDED = 2.8;
+      const U1 = 3.9, T3 = 0.45, U2 = 4.2, T4 = 0.45, U3 = 4.0, REST = 2.8;
+      const tP1 = P1;
+      const tT1 = tP1 + T1;
+      const tP2 = tT1 + P2;
+      const tT2 = tP2 + T2;
+      const tP3 = tT2 + P3;
+      const tLand = tP3 + LANDED;
+      const tU1 = tLand + U1;
+      const tT3 = tU1 + T3;
+      const tU2 = tT3 + U2;
+      const tT4 = tU2 + T4;
+      const tU3 = tT4 + U3;
+      const CYCLE = tU3 + REST;
+
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
       const easeInOut = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
       const quadOut = t => 1 - (1 - t) * (1 - t);
       const quadIn = t => t * t;
@@ -3041,7 +3059,7 @@
       const qTan = (p0, p1, p2, t) => 2 * (1 - t) * (p1 - p0) + 2 * t * (p2 - p1);
 
       let vw = 0, vh = 0, sw = 260, sh = 100;
-      let startAt = null, rafId = 0, pausedAt = 0;
+      let startAt = null, rafId = 0, pausedAt = 0, lastDir = 1;
 
       function measure() {
         vw = window.innerWidth;
@@ -3050,68 +3068,112 @@
         sh = el.offsetHeight || Math.round(sw * 222 / 580);
       }
 
+      function wavePass(lt, x0, y0, x1, y1, sc0, sc1, dir, waveAmp) {
+        const x = lerp(x0, x1, lt);
+        const wave = Math.sin(lt * Math.PI * 2) * waveAmp;
+        const y = lerp(y0, y1, lt) + wave;
+        const dx = x1 - x0;
+        const dy = (y1 - y0) + Math.cos(lt * Math.PI * 2) * (Math.PI * 2) * waveAmp;
+        const slopeDeg = Math.atan2(dy, Math.abs(dx)) * (180 / Math.PI);
+        const deg = dir * clamp(slopeDeg * 0.62, -16, 15);
+        const sc = lerp(sc0, sc1, lt);
+        const fadeIn = lt < 0.06 ? lt / 0.06 : 1;
+        const fadeOut = lt > 0.94 ? (1 - lt) / 0.06 : 1;
+        return { x, y, deg, sc, dir, op: Math.min(fadeIn, fadeOut) * 0.98, landed: false };
+      }
+
       function paintAt(t) {
         const landX = vw * 0.5 - sw * 0.5;
         const landY = vh - sh - (vw < 600 ? 4 : 8);
-        const startX = -sw - 40, startY = vh * 0.08;
-        const endX = vw + 60, endY = vh * 0.04;
+        const offL = -sw - 48;
+        const offR = vw + 48;
+        const waveAmp = Math.min(24, vh * 0.028);
 
-        let x, y, deg, op = 0.98, landed = false;
+        let s = { x: offL, y: vh * 0.1, deg: 0, sc: 0.68, dir: 1, op: 0, landed: false };
 
-        if (t < DESCENT) {
-          // Horizontal downward glide flaring smoothly onto the bottom snowbank
-          const lt = t / DESCENT;
-          const u = lt * 0.45 + quadOut(lt) * 0.55;
-          const cx = vw * 0.28, cy = vh * 0.44;
-          x = qBez(startX, cx, landX, u);
-          y = qBez(startY, cy, landY, u);
-          const dx = qTan(startX, cx, landX, u);
-          const dy = qTan(startY, cy, landY, u);
-          const naturalDeg = Math.atan2(dy, dx) * (180 / Math.PI);
-          // Smoothly flare completely level in the final 24% before touchdown
-          const flare = u > 0.76 ? 1 - easeInOut((u - 0.76) / 0.24) : 1;
-          const bob = Math.sin(t * 4.4) * 3.0 * flare;
-          y += bob;
-          deg = Math.max(-5, Math.min(20, naturalDeg * 0.52)) * flare;
-          op = t < 0.35 ? (t / 0.35) * 0.98 : 0.98;
-        } else if (t < DESCENT + LANDED) {
+        if (t < tP1) {
+          // Pass 1 (high sky, L -> R): enters upper-left, weaves gently downward
+          s = wavePass(t / P1, offL, vh * 0.09, offR, vh * 0.25, 0.66, 0.74, 1, waveAmp * 0.85);
+        } else if (t < tT1) {
+          // Brief off-screen bank right
+          s.dir = -1;
+        } else if (t < tP2) {
+          // Pass 2 (mid sky, R -> L): sweeps back across the screen closer & lower
+          s = wavePass((t - tT1) / P2, offR, vh * 0.31, offL, vh * 0.53, 0.78, 0.88, -1, waveAmp);
+        } else if (t < tT2) {
+          // Brief off-screen bank left
+          s.dir = 1;
+        } else if (t < tP3) {
+          // Pass 3 (final approach, L -> bottom-center): glides down and flares level onto snowbank
+          const lt = (t - tT2) / P3;
+          const u = lt * 0.26 + quadOut(lt) * 0.74;
+          const y0 = Math.max(vh * 0.62, landY - vh * 0.24);
+          const cx = vw * 0.16, cy = landY - 8;
+          const x = qBez(offL, cx, landX, u);
+          const flare = u > 0.68 ? 1 - easeInOut((u - 0.68) / 0.32) : 1;
+          const y = qBez(y0, cy, landY, u) + Math.sin(t * 4.4) * 2.6 * flare;
+          const dx = qTan(offL, cx, landX, u);
+          const dy = qTan(y0, cy, landY, u);
+          const slopeDeg = Math.atan2(dy, Math.abs(dx)) * (180 / Math.PI);
+          const deg = clamp(slopeDeg * 0.55, -4, 15) * flare;
+          const sc = lerp(0.91, 1.0, u);
+          const op = lt < 0.08 ? (lt / 0.08) * 0.98 : 0.98;
+          s = { x, y, deg, sc, dir: 1, op, landed: false };
+        } else if (t < tLand) {
           // Resting snugly level on the bottom snowbank
-          x = landX;
-          y = landY + Math.sin((t - DESCENT) * 2.2) * 0.9;
-          deg = 0;
-          landed = true;
-        } else if (t < DESCENT + LANDED + TAKEOFF) {
-          // Pitches up and launches diagonally upward to the top-right sky
-          const lt = (t - DESCENT - LANDED) / TAKEOFF;
-          const u = lt * 0.45 + quadIn(lt) * 0.55;
-          const cx = vw * 0.72, cy = vh * 0.46;
-          x = qBez(landX, cx, endX, u);
-          y = qBez(landY, cy, endY, u);
-          const dx = qTan(landX, cx, endX, u);
-          const dy = qTan(landY, cy, endY, u);
-          const naturalDeg = Math.atan2(dy, dx) * (180 / Math.PI);
-          const lift = lt < 0.16 ? quadOut(lt / 0.16) : 1;
-          const bob = Math.sin(t * 4.8) * 3.0 * lift;
-          y += bob;
-          deg = Math.max(-22, Math.min(4, naturalDeg * 0.56)) * lift;
-          op = lt > 0.92 ? ((1 - lt) / 0.08) * 0.98 : 0.98;
-        } else {
-          // Brief rest off-screen before gliding back in from upper-left
-          x = startX;
-          y = startY;
-          deg = 12;
-          op = 0;
+          const lt = t - tP3;
+          s = {
+            x: landX,
+            y: landY + Math.sin(lt * 2.2) * 0.9,
+            deg: 0,
+            sc: 1.0,
+            dir: 1,
+            op: 0.98,
+            landed: true,
+          };
+        } else if (t < tU1) {
+          // Takeoff Pass 1 (bottom-center -> mid-right): skims snow, pitches up and lifts off
+          const lt = (t - tLand) / U1;
+          const u = lt * 0.24 + quadIn(lt) * 0.76;
+          const y1 = Math.min(vh * 0.54, landY - vh * 0.22);
+          const cx = vw * 0.78, cy = landY - 10;
+          const x = qBez(landX, cx, offR, u);
+          const lift = lt < 0.18 ? quadOut(lt / 0.18) : 1;
+          const y = qBez(landY, cy, y1, u) + Math.sin(t * 4.8) * 2.6 * lift;
+          const dx = qTan(landX, cx, offR, u);
+          const dy = qTan(landY, cy, y1, u);
+          const slopeDeg = Math.atan2(dy, Math.abs(dx)) * (180 / Math.PI);
+          const deg = clamp(slopeDeg * 0.58, -18, 3) * lift;
+          const sc = lerp(1.0, 0.88, u);
+          const op = lt > 0.92 ? ((1 - lt) / 0.08) * 0.98 : 0.98;
+          s = { x, y, deg, sc, dir: 1, op, landed: false };
+        } else if (t < tT3) {
+          // Brief off-screen bank right
+          s.dir = -1;
+        } else if (t < tU2) {
+          // Takeoff Pass 2 (mid-right -> upper-left, R -> L): climbs back across middle sky
+          s = wavePass((t - tT3) / U2, offR, vh * 0.46, offL, vh * 0.24, 0.84, 0.72, -1, waveAmp);
+        } else if (t < tT4) {
+          // Brief off-screen bank left
+          s.dir = 1;
+        } else if (t < tU3) {
+          // Takeoff Pass 3 (upper-left -> top-right, L -> R): final high sweep into starry sky
+          s = wavePass((t - tT4) / U3, offL, vh * 0.18, offR, vh * 0.04, 0.68, 0.58, 1, waveAmp * 0.75);
         }
 
-        el.classList.toggle("is-landed", landed);
-        el.style.opacity = op.toFixed(3);
-        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${deg.toFixed(2)}deg)`;
+        if (s.dir !== lastDir) {
+          lastDir = s.dir;
+          rig.style.transform = s.dir < 0 ? "scaleX(-1)" : "";
+        }
+        el.classList.toggle("is-landed", s.landed);
+        el.style.opacity = s.op.toFixed(3);
+        el.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) rotate(${s.deg.toFixed(2)}deg) scale(${s.sc.toFixed(3)})`;
       }
 
       function frame(now) {
         rafId = 0;
         if (document.hidden) return;
-        if (startAt === null) startAt = now + 500;
+        if (startAt === null) startAt = now + 400;
         const raw = (now - startAt) / 1000;
         if (raw < 0) {
           el.style.opacity = "0";
