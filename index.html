@@ -525,6 +525,7 @@
       font-size: 13px;
       line-height: 1.5;
       text-align: center;
+      text-shadow: 0 1px 6px rgba(4, 10, 8, 0.95), 0 0 12px rgba(4, 10, 8, 0.8);
     }
     .feed-status:not(:empty)::before { content: " "; }
 
@@ -839,6 +840,7 @@
       color: var(--text-3);
       font-size: 13px;
       text-align: center;
+      text-shadow: 0 1px 6px rgba(4, 10, 8, 0.95), 0 0 12px rgba(4, 10, 8, 0.8);
     }
 
     /* Compact install web-app pill at the top of the page */
@@ -966,19 +968,18 @@
       -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 48%, transparent 82%);
       mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 48%, transparent 82%);
     }
-    .grid-field::after {
-      content: "";
+    .trees {
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
-      height: clamp(130px, 22vh, 210px);
       z-index: 0;
-      background-repeat: repeat-x;
-      background-size: 600px 100%;
-      background-position: center bottom;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='180' viewBox='0 0 600 180' preserveAspectRatio='none'%3E%3Cpath fill='%23092118' fill-opacity='.62' d='M0 180V136l14-26-7-1 15-27-6-1 14-26 14 26-6 1 15 27-7 1 10 19 12-20-6-1 14-24-5-1 11-20 11 20-5 1 14 24-6 1 11 19 15-28-7-1 18-33-7-1 16-31 16 31-7 1 18 33-7 1 13 24 11-18-5-1 12-22 12 22-5 1 10 18 14-26-6-1 16-29-6-1 14-27 14 27-6 1 16 29-6 1 11 21 15-27-7-1 17-32-7-1 16-30 16 30-7 1 17 32-7 1 12 22 13-22-6-1 14-25-5-1 12-22 12 22-5 1 14 25-6 1 10 19 14-25-6-1 15-28-6-1 14-26 14 26-6 1 15 28-6 1 12 22 11-17V180Z'/%3E%3Cpath fill='%2305130e' fill-opacity='.94' d='M0 180V146l18-29-7-1 16-27-6-1 15-27 15 27-6 1 16 27-7 1 16 26 13-21-6-1 13-22 13 22-6 1 14 23 19-32-8-1 19-33-7-1 17-31 17 31-7 1 19 33-8 1 16 27 16-26-7-1 15-25-6-1 13-23 13 23-6 1 15 25-7 1 14 23 17-29-7-1 18-31-7-1 16-29 16 29-7 1 18 31-7 1 15 26 13-20-5-1 13-22 13 22-5 1 14 22 16-27-7-1 16-28-6-1 14-25 14 25-6 1 16 28-7 1 15 25V180Z'/%3E%3C/svg%3E");
+      width: 100%;
+      height: 220px;
+      pointer-events: none;
     }
+    @media (max-width: 600px) { .trees { height: 165px; } }
+    @media print { .trees { display: none; } }
     main.wrap, .site-footer { position: relative; z-index: 1; }
 
     /* Winter: snow falls behind the page, settles on the cards and drifts
@@ -1267,6 +1268,7 @@
   </header>
 
   <div class="grid-field" aria-hidden="true">
+    <canvas class="trees"></canvas>
     <canvas class="snowfall"></canvas>
   </div>
   <canvas class="lights" aria-hidden="true"></canvas>
@@ -2400,6 +2402,309 @@
         rafId = 0;
         if (document.hidden) return;
         if (now - lastDraw > 32) { lastDraw = now; draw(now); }
+        rafId = requestAnimationFrame(frame);
+      }
+      let resizeQueued = false;
+      addEventListener("resize", () => {
+        if (resizeQueued) return;
+        resizeQueued = true;
+        requestAnimationFrame(() => { resizeQueued = false; layout(); draw(performance.now()); });
+      }, { passive: true });
+      layout();
+      draw(performance.now());
+      if (still) return;
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && !rafId) rafId = requestAnimationFrame(frame);
+      });
+      rafId = requestAnimationFrame(frame);
+    })();
+  </script>
+  <script>
+    // Decorated evergreen trees nestled along the bottom snowbank, wrapped
+    // with realistic fairy light strands, ornaments, and glowing stars.
+    // Static layers are pre-baked; only a subset of tree bulbs gently twinkle.
+    (() => {
+      const canvas = document.querySelector(".trees");
+      const ctx = canvas?.getContext("2d");
+      if (!canvas || !ctx) return;
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const base = document.createElement("canvas");
+      const bctx = base.getContext("2d");
+
+      const lightColors = [
+        [255, 214, 118], // warm gold
+        [255, 72, 68],   // ruby red
+        [255, 198, 88],  // champagne amber
+        [52, 224, 126],  // emerald
+        [255, 224, 150], // warm white
+        [92, 168, 255],  // ice blue
+      ];
+      const ornamentColors = [
+        ["#ff5c6a", "#b8142b", "#590814"], // ruby red
+        ["#ffe082", "#d49420", "#6b4308"], // warm gold
+        ["#e2f1ff", "#8eb4d6", "#37506b"], // frost silver
+        ["#6ee7b7", "#158f5e", "#073d28"], // emerald
+      ];
+
+      let width = 0, height = 0, dpr = 1, rafId = 0, lastDraw = 0;
+      let twinklers = [], glowSprites = [];
+
+      const rnd = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+      const smooth = t => t * t * (3 - 2 * t);
+
+      function makeMiniGlow(c) {
+        const r = 10, k = dpr;
+        const cv = document.createElement("canvas");
+        cv.width = cv.height = Math.ceil(r * 2 * k);
+        const g = cv.getContext("2d");
+        g.scale(k, k);
+        const rg = g.createRadialGradient(r, r, 0, r, r, r);
+        rg.addColorStop(0, `rgba(255,255,255,0.96)`);
+        rg.addColorStop(0.2, `rgba(${c[0]},${c[1]},${c[2]},0.85)`);
+        rg.addColorStop(0.5, `rgba(${c[0]},${c[1]},${c[2]},0.24)`);
+        rg.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
+        g.fillStyle = rg;
+        g.fillRect(0, 0, r * 2, r * 2);
+        return cv;
+      }
+
+      function drawStar(g, x, y, r) {
+        const halo = g.createRadialGradient(x, y, 0, x, y, r * 3.2);
+        halo.addColorStop(0, "rgba(255, 232, 148, 0.72)");
+        halo.addColorStop(0.45, "rgba(255, 198, 86, 0.18)");
+        halo.addColorStop(1, "rgba(255, 198, 86, 0)");
+        g.fillStyle = halo;
+        g.beginPath();
+        g.arc(x, y, r * 3.2, 0, Math.PI * 2);
+        g.fill();
+
+        g.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+          const rad = i % 2 === 0 ? r : r * 0.44;
+          const px = x + Math.cos(ang) * rad;
+          const py = y + Math.sin(ang) * rad;
+          if (i === 0) g.moveTo(px, py);
+          else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.fillStyle = "#ffe596";
+        g.fill();
+      }
+
+      function drawOrnament(g, x, y, r, pal) {
+        const og = g.createRadialGradient(x - r * 0.32, y - r * 0.32, r * 0.1, x, y, r);
+        og.addColorStop(0, pal[0]);
+        og.addColorStop(0.55, pal[1]);
+        og.addColorStop(1, pal[2]);
+        g.fillStyle = og;
+        g.beginPath();
+        g.arc(x, y, r, 0, Math.PI * 2);
+        g.fill();
+        // Tiny specular glass glint
+        g.fillStyle = "rgba(255, 255, 255, 0.68)";
+        g.beginPath();
+        g.arc(x - r * 0.32, y - r * 0.34, Math.max(0.6, r * 0.24), 0, Math.PI * 2);
+        g.fill();
+      }
+
+      function drawTree(g, t, idx) {
+        const { x, baseY, h, w, far, hasStar } = t;
+        const topY = baseY - h;
+        const trunkW = Math.max(4, w * 0.14);
+        const trunkH = Math.max(10, h * 0.13);
+
+        // Dark evergreen trunk nestled into the snowbank
+        const tg = g.createLinearGradient(x - trunkW / 2, 0, x + trunkW / 2, 0);
+        tg.addColorStop(0, "#120b07");
+        tg.addColorStop(0.5, "#281911");
+        tg.addColorStop(1, "#0f0906");
+        g.fillStyle = tg;
+        g.fillRect(x - trunkW / 2, baseY - trunkH, trunkW, trunkH + 10);
+
+        const tiers = h > 130 ? 6 : 5;
+        const foliageBottom = baseY - trunkH * 0.55;
+        const foliageH = foliageBottom - topY;
+
+        // Draw layered spruce boughs from bottom up
+        for (let k = tiers - 1; k >= 0; k--) {
+          const f0 = k / tiers;
+          const f1 = (k + 1.24) / tiers;
+          const ty = topY + f0 * foliageH * 0.88;
+          const by = Math.min(foliageBottom, topY + f1 * foliageH);
+          const halfW = (w * 0.5) * (0.28 + 0.72 * ((k + 1) / tiers));
+          const topHalf = k === 0 ? 0 : halfW * 0.34;
+          const droop = 3 + k * 0.9;
+
+          const fg = g.createLinearGradient(x, ty, x, by + droop);
+          if (far) {
+            fg.addColorStop(0, "#0b291e");
+            fg.addColorStop(0.55, "#071d15");
+            fg.addColorStop(1, "#04120d");
+          } else {
+            fg.addColorStop(0, "#123f2e");
+            fg.addColorStop(0.45, "#0b2b1f");
+            fg.addColorStop(1, "#051710");
+          }
+          g.fillStyle = fg;
+          g.beginPath();
+          g.moveTo(x - topHalf, ty);
+          if (k === 0) g.lineTo(x, ty - 2);
+          else g.lineTo(x + topHalf, ty);
+          g.quadraticCurveTo(x + halfW * 0.65, (ty + by) * 0.52, x + halfW, by);
+          // Scalloped lower pine bough edge
+          const lobes = 4 + (k > 2 ? 2 : 0);
+          for (let j = lobes - 1; j >= 0; j--) {
+            const lx1 = x - halfW + ((j + 1) / lobes) * (halfW * 2);
+            const lx0 = x - halfW + (j / lobes) * (halfW * 2);
+            const mx = (lx0 + lx1) * 0.5;
+            g.quadraticCurveTo(mx, by + droop, lx0, by - (j === 0 ? 0 : 1.5));
+          }
+          g.quadraticCurveTo(x - halfW * 0.65, (ty + by) * 0.52, x - topHalf, ty);
+          g.closePath();
+          g.fill();
+
+          // Soft snow-frosted needle rim along upper bough tips
+          g.strokeStyle = far ? "rgba(195, 224, 240, 0.08)" : "rgba(216, 238, 252, 0.14)";
+          g.lineWidth = 1;
+          g.beginPath();
+          g.moveTo(x - halfW * 0.92, by - 1);
+          g.quadraticCurveTo(x - halfW * 0.45, by + droop * 0.55, x, by + droop * 0.35);
+          g.quadraticCurveTo(x + halfW * 0.45, by + droop * 0.55, x + halfW * 0.92, by - 1);
+          g.stroke();
+        }
+
+        // Wrapped light strands & subtle gold garland swooping diagonally across boughs
+        const strands = far ? 3 : 4;
+        for (let s = 0; s < strands; s++) {
+          const p = (s + 0.65) / (strands + 0.35);
+          const yLeft = topY + p * foliageH * 0.92;
+          const yRight = Math.min(foliageBottom - 4, yLeft + foliageH * 0.13);
+          const spanL = (w * 0.44) * Math.min(1, 0.24 + p * 0.82);
+          const spanR = (w * 0.46) * Math.min(1, 0.3 + (p + 0.1) * 0.82);
+          const x0 = x - spanL, x1 = x + spanR;
+          const cx = (x0 + x1) * 0.5;
+          const cy = Math.max(yLeft, yRight) + 5 + s * 1.4;
+
+          // Subtle dark wire / tinsel drape
+          g.strokeStyle = far ? "rgba(248, 206, 118, 0.09)" : "rgba(248, 206, 118, 0.18)";
+          g.lineWidth = far ? 0.75 : 1;
+          g.beginPath();
+          g.moveTo(x0, yLeft);
+          g.quadraticCurveTo(cx, cy, x1, yRight);
+          g.stroke();
+
+          // Mini lights along the wrapped strand
+          const count = Math.max(3, Math.round((x1 - x0) / (far ? 16 : 12)));
+          for (let b = 0; b < count; b++) {
+            const u = (b + 0.5) / count;
+            const inv = 1 - u;
+            const bx = inv * inv * x0 + 2 * inv * u * cx + u * u * x1;
+            const by = inv * inv * yLeft + 2 * inv * u * cy + u * u * yRight;
+            const seed = idx * 41 + s * 13 + b;
+            const ci = seed % lightColors.length;
+            const isTwinkle = !still && (seed % 3 !== 0);
+            const r = far ? 6.5 : 8.5;
+            if (isTwinkle) {
+              twinklers.push({
+                x: bx, y: by, ci, r,
+                alpha: far ? 0.65 : 0.95,
+                period: 2.2 + rnd(seed, 3) * 2.8,
+                offset: rnd(seed, 7) * 10,
+              });
+              // Dim unlit filament dot on base
+              g.fillStyle = "rgba(255, 240, 210, 0.2)";
+              g.beginPath();
+              g.arc(bx, by, 1.1, 0, Math.PI * 2);
+              g.fill();
+            } else {
+              g.save();
+              g.globalCompositeOperation = "lighter";
+              g.globalAlpha = far ? 0.6 : 0.9;
+              g.drawImage(glowSprites[ci], bx - r, by - r, r * 2, r * 2);
+              g.restore();
+            }
+          }
+        }
+
+        // Glossy glass bauble ornaments nestled between light strands
+        const ornCount = far ? 3 : (h > 135 ? 8 : 6);
+        for (let o = 0; o < ornCount; o++) {
+          const seed = idx * 29 + o * 7;
+          const p = 0.22 + ((o + 0.4) / ornCount) * 0.68;
+          const maxSpan = (w * 0.38) * p;
+          const side = (o % 2 === 0 ? -1 : 1) * (0.28 + rnd(seed, 5) * 0.68);
+          const ox = x + side * maxSpan;
+          const oy = topY + p * foliageH;
+          const or = (far ? 2.1 : 2.8) + rnd(seed, 9) * 0.8;
+          drawOrnament(g, ox, oy, or, ornamentColors[seed % ornamentColors.length]);
+        }
+
+        // Glowing warm star topper on featured trees
+        if (hasStar) drawStar(g, x, topY - 2, far ? 4.2 : 5.6);
+      }
+
+      function layout() {
+        width = canvas.clientWidth;
+        height = canvas.clientHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = base.width = Math.max(1, Math.round(width * dpr));
+        canvas.height = base.height = Math.max(1, Math.round(height * dpr));
+        glowSprites = lightColors.map(makeMiniGlow);
+        twinklers = [];
+
+        bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        bctx.clearRect(0, 0, width, height);
+
+        const mobile = width < 600;
+        const spacing = mobile ? 76 : 94;
+        const count = Math.max(5, Math.round(width / spacing));
+        const step = width / count;
+        const trees = [];
+
+        for (let i = 0; i < count; i++) {
+          const jitter = (rnd(i, 2) - 0.5) * step * 0.42;
+          const x = Math.max(22, Math.min(width - 22, (i + 0.5) * step + jitter));
+          // Slightly taller trees framing left/right sides, cozy medium trees across center
+          const edgeDist = Math.abs((x / width) - 0.5) * 2;
+          const far = i % 2 === 1;
+          const minH = mobile ? (far ? 58 : 74) : (far ? 78 : 96);
+          const extra = mobile ? 36 : 72;
+          const h = minH + rnd(i, 4) * extra * (0.45 + 0.65 * edgeDist);
+          const w = h * (0.48 + rnd(i, 6) * 0.14);
+          const baseY = height - (mobile ? 6 : 10) + (far ? -4 : 2);
+          const hasStar = !far && (edgeDist > 0.35 || i % 3 === 0);
+          trees.push({ x, baseY, h, w, far, hasStar, idx: i });
+        }
+        // Draw background trees first, then foreground decorated trees
+        trees.sort((a, b) => Number(b.far) - Number(a.far));
+        for (const t of trees) drawTree(bctx, t, t.idx);
+        bctx.setTransform(1, 0, 0, 1, 0, 0);
+      }
+
+      function draw(now) {
+        const secs = now / 1000;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(base, 0, 0);
+        if (!twinklers.length) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalCompositeOperation = "lighter";
+        for (const b of twinklers) {
+          const c = (secs + b.offset) % b.period;
+          const v = c < 0.5 ? 1 - smooth(c / 0.5) : c < 0.9 ? 0.08 : c < 1.5 ? 0.08 + 0.92 * smooth((c - 0.9) / 0.6) : 1;
+          ctx.globalAlpha = v * b.alpha;
+          ctx.drawImage(glowSprites[b.ci], b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+        }
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+      }
+
+      function frame(now) {
+        rafId = 0;
+        if (document.hidden) return;
+        if (now - lastDraw > 45) { lastDraw = now; draw(now); }
         rafId = requestAnimationFrame(frame);
       }
       let resizeQueued = false;
