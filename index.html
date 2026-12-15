@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a1119">
+  <meta name="theme-color" content="#060d0b">
   <meta name="description" content="Lineup and NullSign for iPhone and Apple TV: what each app does, what changed in its latest build, and where to download it.">
   <meta property="og:title" content="Null’s Apps">
   <meta property="og:description" content="Lineup and NullSign for iPhone and Apple TV.">
@@ -42,9 +42,9 @@
     @property --blend-c { syntax: "<color>"; inherits: true; initial-value: #a78bfa; }
     :root {
       color-scheme: dark;
-      --bg: #0a1119;
+      --bg: #060d0b;
       --surface: rgba(255, 255, 255, 0.035);
-      --surface-elevated: #121b26;
+      --surface-elevated: #0d1714;
       --surface-hover: rgba(255, 255, 255, 0.075);
       --line: rgba(255, 255, 255, 0.085);
       --line-strong: rgba(255, 255, 255, 0.15);
@@ -132,7 +132,7 @@
       top: 0;
       z-index: 30;
       padding-top: env(safe-area-inset-top);
-      background: rgba(10, 17, 25, 0.74);
+      background: rgba(6, 13, 11, 0.78);
       border-bottom: 1px solid var(--line);
       -webkit-backdrop-filter: blur(18px) saturate(140%);
       backdrop-filter: blur(18px) saturate(140%);
@@ -237,8 +237,8 @@
       padding: 26px 26px 20px;
       border: 1px solid var(--line);
       border-radius: 20px;
-      /* See-through enough for the hex grid and its streaks to show faintly. */
-      background: linear-gradient(180deg, rgba(18, 30, 44, 0.48) 0%, rgba(12, 21, 32, 0.54) 100%);
+      /* Frosted pine-dark glass so snowfall and the winter sky show faintly. */
+      background: linear-gradient(180deg, rgba(11, 24, 20, 0.56) 0%, rgba(7, 15, 13, 0.64) 100%);
       -webkit-backdrop-filter: blur(1.5px);
       backdrop-filter: blur(1.5px);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -471,7 +471,7 @@
       gap: 10px;
       border: 1px solid var(--line);
       border-radius: 999px;
-      background: rgba(14, 24, 36, 0.52);
+      background: rgba(9, 19, 16, 0.58);
       -webkit-backdrop-filter: blur(1.5px);
       backdrop-filter: blur(1.5px);
     }
@@ -541,8 +541,8 @@
       border: 1px solid var(--line-strong);
       border-radius: 20px;
       color: var(--text);
-      /* The same glass as the cards: the hex grid and its streaks show through. */
-      background: linear-gradient(180deg, rgba(18, 30, 44, 0.48) 0%, rgba(12, 21, 32, 0.54) 100%);
+      /* The same frosted dark glass as the cards: snowfall and night sky show through. */
+      background: linear-gradient(180deg, rgba(11, 24, 20, 0.56) 0%, rgba(7, 15, 13, 0.64) 100%);
       -webkit-backdrop-filter: blur(1.5px);
       backdrop-filter: blur(1.5px);
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
@@ -766,7 +766,7 @@
 
     /* Web Signer modal */
     #web-signer {
-      background: linear-gradient(180deg, rgba(18, 30, 44, 0.48) 0%, rgba(12, 21, 32, 0.54) 100%);
+      background: linear-gradient(180deg, rgba(11, 24, 20, 0.56) 0%, rgba(7, 15, 13, 0.64) 100%);
     }
     /* One height for both tabs. The signer reports its own height, so the
        sheet grew for Tutorial and shrank for Signer, and its edge jumped
@@ -793,56 +793,46 @@
       text-align: center;
     }
 
-    /* Hexagonal grid field with soft cyan-to-navy ambient fade */
+    /* Darker Christmas night backdrop: deep evergreen night sky with subtle
+       cranberry & warm candlelight glows, distant stars, and dark pine treeline */
     .grid-field {
-      --hex-w: 52px;
-      --hex-h: 90px;
       position: fixed;
       inset: 0;
       z-index: 0;
       overflow: hidden;
       pointer-events: none;
       background:
-        radial-gradient(78% 64% at 86% 4%, rgba(20, 178, 210, 0.22) 0%, rgba(16, 134, 168, 0.11) 42%, transparent 76%),
-        radial-gradient(62% 46% at 52% 0%, rgba(24, 160, 196, 0.115) 0%, transparent 72%),
-        radial-gradient(68% 58% at 10% 94%, rgba(45, 124, 218, 0.17) 0%, rgba(30, 86, 172, 0.075) 44%, transparent 78%),
-        var(--bg);
+        radial-gradient(64% 48% at 86% 6%, rgba(142, 22, 36, 0.19) 0%, rgba(92, 16, 26, 0.08) 42%, transparent 74%),
+        radial-gradient(56% 42% at 14% 12%, rgba(16, 86, 56, 0.22) 0%, rgba(10, 54, 36, 0.09) 45%, transparent 76%),
+        radial-gradient(52% 36% at 50% 2%, rgba(212, 156, 62, 0.08) 0%, transparent 66%),
+        radial-gradient(92% 52% at 50% 98%, rgba(14, 72, 48, 0.26) 0%, rgba(8, 38, 26, 0.12) 48%, transparent 80%),
+        linear-gradient(180deg, #040809 0%, #060e0c 46%, #081511 100%);
     }
-    .grid-field::before,
-    .grid-field::after {
+    .grid-field::before {
       content: "";
       position: absolute;
       inset: 0;
+      z-index: 0;
       background-repeat: repeat;
-      background-size: var(--hex-w) var(--hex-h);
-      background-position: center top;
-    }
-    .grid-field::before {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='90' viewBox='0 0 52 90'%3E%3Cpath d='M-13 7.5L13 22.5 39 7.5 65 22.5M13 22.5V52.5M-13 67.5L13 52.5 39 67.5 65 52.5M39 67.5V97.5M39-7.5V7.5' fill='none' stroke='rgba(165,220,246,0.135)' stroke-width='1'/%3E%3C/svg%3E");
-      -webkit-mask-image: radial-gradient(ellipse 118% 96% at 54% 40%, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0.65) 78%, rgba(0, 0, 0, 0.32) 100%);
-      mask-image: radial-gradient(ellipse 118% 96% at 54% 40%, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0.65) 78%, rgba(0, 0, 0, 0.32) 100%);
+      background-size: 360px 360px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='28' cy='42' r='.9' opacity='.34'/%3E%3Ccircle cx='96' cy='24' r='.65' opacity='.24'/%3E%3Ccircle cx='164' cy='78' r='1.1' opacity='.42'/%3E%3Ccircle cx='242' cy='34' r='.75' opacity='.28'/%3E%3Ccircle cx='318' cy='62' r='.95' opacity='.36'/%3E%3Ccircle cx='54' cy='138' r='.7' opacity='.22'/%3E%3Ccircle cx='132' cy='166' r='.85' opacity='.3'/%3E%3Ccircle cx='208' cy='124' r='.65' opacity='.22'/%3E%3Ccircle cx='286' cy='154' r='1.05' opacity='.38'/%3E%3Ccircle cx='344' cy='188' r='.7' opacity='.24'/%3E%3Ccircle cx='42' cy='246' r='.8' opacity='.26'/%3E%3Ccircle cx='118' cy='282' r='.65' opacity='.2'/%3E%3Ccircle cx='192' cy='234' r='.9' opacity='.3'/%3E%3Ccircle cx='264' cy='296' r='.7' opacity='.22'/%3E%3Ccircle cx='326' cy='264' r='.85' opacity='.28'/%3E%3Ccircle cx='78' cy='324' r='.75' opacity='.24'/%3E%3C/g%3E%3Cg fill='%23ffd996'%3E%3Ccircle cx='66' cy='68' r='1.05' opacity='.32'/%3E%3Ccircle cx='224' cy='86' r='.9' opacity='.28'/%3E%3Ccircle cx='302' cy='112' r='1.15' opacity='.34'/%3E%3Ccircle cx='148' cy='212' r='.95' opacity='.26'/%3E%3Ccircle cx='274' cy='228' r='1' opacity='.28'/%3E%3C/g%3E%3C/svg%3E");
+      -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 48%, transparent 82%);
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 48%, transparent 82%);
     }
     .grid-field::after {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='90' viewBox='0 0 52 90'%3E%3Cpath d='M-13 7.5L13 22.5 39 7.5 65 22.5M13 22.5V52.5M-13 67.5L13 52.5 39 67.5 65 52.5M39 67.5V97.5M39-7.5V7.5' fill='none' stroke='rgba(120,224,250,0.21)' stroke-width='1'/%3E%3C/svg%3E");
-      -webkit-mask-image:
-        radial-gradient(ellipse 80% 66% at 86% 6%, #000 0%, rgba(0, 0, 0, 0.55) 44%, transparent 78%),
-        radial-gradient(ellipse 66% 56% at 10% 94%, rgba(0, 0, 0, 0.78) 0%, transparent 72%);
-      mask-image:
-        radial-gradient(ellipse 80% 66% at 86% 6%, #000 0%, rgba(0, 0, 0, 0.55) 44%, transparent 78%),
-        radial-gradient(ellipse 66% 56% at 10% 94%, rgba(0, 0, 0, 0.78) 0%, transparent 72%);
-    }
-    .hex-streaks {
+      content: "";
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      -webkit-mask-image: radial-gradient(ellipse 96% 92% at 50% 46%, #000 58%, transparent 100%);
-      mask-image: radial-gradient(ellipse 96% 92% at 50% 46%, #000 58%, transparent 100%);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: clamp(130px, 22vh, 210px);
+      z-index: 0;
+      background-repeat: repeat-x;
+      background-size: 600px 100%;
+      background-position: center bottom;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='180' viewBox='0 0 600 180' preserveAspectRatio='none'%3E%3Cpath fill='%23092118' fill-opacity='.62' d='M0 180V136l14-26-7-1 15-27-6-1 14-26 14 26-6 1 15 27-7 1 10 19 12-20-6-1 14-24-5-1 11-20 11 20-5 1 14 24-6 1 11 19 15-28-7-1 18-33-7-1 16-31 16 31-7 1 18 33-7 1 13 24 11-18-5-1 12-22 12 22-5 1 10 18 14-26-6-1 16-29-6-1 14-27 14 27-6 1 16 29-6 1 11 21 15-27-7-1 17-32-7-1 16-30 16 30-7 1 17 32-7 1 12 22 13-22-6-1 14-25-5-1 12-22 12 22-5 1 14 25-6 1 10 19 14-25-6-1 15-28-6-1 14-26 14 26-6 1 15 28-6 1 12 22 11-17V180Z'/%3E%3Cpath fill='%2305130e' fill-opacity='.94' d='M0 180V146l18-29-7-1 16-27-6-1 15-27 15 27-6 1 16 27-7 1 16 26 13-21-6-1 13-22 13 22-6 1 14 23 19-32-8-1 19-33-7-1 17-31 17 31-7 1 19 33-8 1 16 27 16-26-7-1 15-25-6-1 13-23 13 23-6 1 15 25-7 1 14 23 17-29-7-1 18-31-7-1 16-29 16 29-7 1 18 31-7 1 15 26 13-20-5-1 13-22 13 22-5 1 14 22 16-27-7-1 16-28-6-1 14-25 14 25-6 1 16 28-7 1 15 25V180Z'/%3E%3C/svg%3E");
     }
     main.wrap, .site-footer { position: relative; z-index: 1; }
-    @media (max-width: 600px) { .grid-field { --hex-w: 44px; --hex-h: 76px; } }
-    @media (prefers-reduced-motion: reduce), print { .hex-streaks { display: none; } }
 
     /* Winter: snow falls behind the page, settles on the cards and drifts
        up along the bottom; card edges frost over. Remove this block, the
@@ -851,6 +841,7 @@
     .snowfall {
       position: absolute;
       inset: 0;
+      z-index: 1;
       width: 100%;
       height: 100%;
       pointer-events: none;
@@ -1005,7 +996,7 @@
       border: 1px solid var(--line-strong);
       border-radius: 999px;
       color: var(--text);
-      background: rgba(12, 20, 30, 0.92);
+      background: rgba(8, 17, 14, 0.92);
       -webkit-backdrop-filter: blur(12px);
       backdrop-filter: blur(12px);
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
@@ -1112,7 +1103,6 @@
   </header>
 
   <div class="grid-field" aria-hidden="true">
-    <canvas class="hex-streaks"></canvas>
     <canvas class="snowfall"></canvas>
   </div>
   <canvas class="lights" aria-hidden="true"></canvas>
@@ -1659,243 +1649,6 @@
       }
       deleting = true;
       wait(2800);
-    })();
-  </script>
-  <script>
-    // Hex grid streaks: glowing teal-to-coral lines tracing along the
-    // honeycomb edges, about three out at once. None for reduced motion.
-    (() => {
-      const field = document.querySelector(".grid-field");
-      const canvas = field?.querySelector(".hex-streaks");
-      const ctx = canvas?.getContext("2d");
-      if (!field || !canvas || !ctx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-      const atOnce = 3, baseSpeed = 230;
-      const stops = [
-        [0.00, 45, 212, 191, 0.00],
-        [0.25, 45, 212, 191, 0.12],
-        [0.52, 45, 212, 191, 0.45],
-        [0.72, 45, 212, 191, 0.85],
-        [0.90, 255, 98, 77, 0.92],
-        [1.00, 255, 122, 99, 1.00],
-      ];
-
-      let width = 0, height = 0, hexW = 52, hexH = 90, x0 = 0, dpr = 1;
-      const streaks = [];
-      let rafId = 0, nextSpawnAt = 0;
-
-      function measure() {
-        const style = getComputedStyle(field);
-        const nextW = field.clientWidth, nextH = field.clientHeight;
-        const nextHexW = parseFloat(style.getPropertyValue("--hex-w")) || 52;
-        const nextHexH = parseFloat(style.getPropertyValue("--hex-h")) || 90;
-        const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (nextW === width && nextH === height && nextHexW === hexW && nextHexH === hexH && nextDpr === dpr) return;
-        width = nextW;
-        height = nextH;
-        hexW = nextHexW;
-        hexH = nextHexH;
-        dpr = nextDpr;
-        x0 = width / 2 - hexW / 2;
-        canvas.width = Math.max(1, Math.round(width * dpr));
-        canvas.height = Math.max(1, Math.round(height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        streaks.length = 0;
-        nextSpawnAt = 0;
-      }
-
-      // Exact vertex positions matching the SVG tile (viewBox 0 0 52 90, center top).
-      function vertexPos(type, k, m) {
-        if (type === "A") return { x: x0 + (k + 0.25) * hexW, y: (m + 0.25) * hexH };
-        if (type === "B") return { x: x0 + (k + 0.25) * hexW, y: (m + 7 / 12) * hexH };
-        if (type === "C") return { x: x0 + (k + 0.75) * hexW, y: (m + 0.75) * hexH };
-        return { x: x0 + (k + 0.75) * hexW, y: (m + 1 / 12) * hexH };
-      }
-
-      function buildDownPath() {
-        const minK = Math.floor(-x0 / hexW) + 1;
-        const maxK = Math.ceil((width - x0) / hexW) - 1;
-        let k = minK + Math.floor(Math.random() * Math.max(1, maxK - minK + 1));
-        let m = -1, type = "D", bias = 0;
-        const points = [vertexPos(type, k, m)];
-        for (let step = 0; step < 180; step++) {
-          if (type === "A") {
-            type = "B";
-          } else if (type === "C") {
-            type = "D"; m += 1;
-          } else {
-            // At a fork (B or D), weave smoothly down-left or down-right,
-            // nudging back inside if near the viewport sides.
-            const cur = points[points.length - 1];
-            let goRight = Math.random() < (0.5 + bias * 0.14);
-            if (cur.x < hexW * 1.2) goRight = true;
-            else if (cur.x > width - hexW * 1.2) goRight = false;
-            bias = goRight ? 1 : -1;
-            if (type === "B") {
-              if (!goRight) k -= 1;
-              type = "C";
-            } else {
-              if (goRight) k += 1;
-              type = "A";
-            }
-          }
-          const pt = vertexPos(type, k, m);
-          points.push(pt);
-          if (pt.y > height + hexH) break;
-        }
-        return points;
-      }
-
-      function buildAcrossPath() {
-        const minM = 0;
-        const maxM = Math.max(0, Math.floor(height / hexH) - 1);
-        let m = minM + Math.floor(Math.random() * (maxM - minM + 1));
-        let k = Math.floor(-x0 / hexW) - 1;
-        let type = Math.random() < 0.5 ? "A" : "B";
-        const points = [vertexPos(type, k, m)];
-        for (let step = 0; step < 220; step++) {
-          const cur = points[points.length - 1];
-          // Occasionally step vertically one hex edge to shift rows while flowing right.
-          const stepVertical = Math.random() < 0.2;
-          if (type === "A") {
-            if (stepVertical && cur.y < height - hexH) { type = "B"; }
-            else { type = "D"; }
-          } else if (type === "D") {
-            if (stepVertical && cur.y > hexH) { type = "C"; m -= 1; }
-            else { type = "A"; k += 1; }
-          } else if (type === "B") {
-            if (stepVertical && cur.y > hexH) { type = "A"; }
-            else { type = "C"; }
-          } else {
-            if (stepVertical && cur.y < height - hexH) { type = "D"; m += 1; }
-            else { type = "B"; k += 1; }
-          }
-          const pt = vertexPos(type, k, m);
-          points.push(pt);
-          if (pt.x > width + hexW) break;
-        }
-        return points;
-      }
-
-      function spawn(now) {
-        if (width < 40 || height < 40) return 1200;
-        const down = Math.random() < 0.5;
-        const points = down ? buildDownPath() : buildAcrossPath();
-        const cum = [0];
-        for (let i = 1; i < points.length; i++) {
-          cum.push(cum[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
-        }
-        const total = cum[cum.length - 1];
-        if (total < 60) return 1000;
-        const length = Math.round(total * (0.42 + Math.random() * 0.14));
-        const speed = baseSpeed * (0.85 + Math.random() * 0.3);
-        const duration = ((total + length) / speed) * 1000;
-        streaks.push({ points, cum, total, length, speed, start: now, duration });
-        return duration;
-      }
-
-      function colorAt(t, alphaMul) {
-        const clamped = Math.max(0, Math.min(1, t));
-        let i = 0;
-        while (i < stops.length - 2 && clamped > stops[i + 1][0]) i++;
-        const a = stops[i], b = stops[i + 1];
-        const f = b[0] === a[0] ? 0 : (clamped - a[0]) / (b[0] - a[0]);
-        const r = Math.round(a[1] + (b[1] - a[1]) * f);
-        const g = Math.round(a[2] + (b[2] - a[2]) * f);
-        const bl = Math.round(a[3] + (b[3] - a[3]) * f);
-        const al = (a[4] + (b[4] - a[4]) * f) * alphaMul;
-        return `rgba(${r},${g},${bl},${al.toFixed(3)})`;
-      }
-
-      function drawStreak(s, now) {
-        const elapsed = now - s.start;
-        if (elapsed < 0) return true;
-        if (elapsed > s.duration) return false;
-        const progress = elapsed / s.duration;
-        const fade = progress < 0.08 ? progress / 0.08 : progress > 0.88 ? (1 - progress) / 0.12 : 1;
-        const head = (elapsed / 1000) * s.speed;
-        const tail = head - s.length;
-        const { points, cum, total, length } = s;
-        if (head <= 0 || tail >= total) return true;
-
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-
-        for (let pass = 0; pass < 2; pass++) {
-          const isGlow = pass === 0;
-          ctx.lineWidth = isGlow ? 4.5 : 1.35;
-          const alphaMul = fade * (isGlow ? 0.28 : 1);
-
-          for (let i = 1; i < points.length; i++) {
-            const d0 = cum[i - 1], d1 = cum[i];
-            if (d1 <= tail) continue;
-            if (d0 >= head) break;
-            const segLen = d1 - d0;
-            if (segLen <= 0.001) continue;
-            const segStart = Math.max(d0, tail);
-            const segEnd = Math.min(d1, head);
-            const t0 = (segStart - tail) / length;
-            const t1 = (segEnd - tail) / length;
-            if (isGlow && t1 < 0.48) continue;
-
-            const p0 = points[i - 1], p1 = points[i];
-            const f0 = (segStart - d0) / segLen;
-            const f1 = (segEnd - d0) / segLen;
-            const sx = p0.x + (p1.x - p0.x) * f0;
-            const sy = p0.y + (p1.y - p0.y) * f0;
-            const ex = p0.x + (p1.x - p0.x) * f1;
-            const ey = p0.y + (p1.y - p0.y) * f1;
-
-            const grad = ctx.createLinearGradient(sx, sy, ex, ey);
-            grad.addColorStop(0, colorAt(t0, alphaMul));
-            grad.addColorStop(1, colorAt(t1, alphaMul));
-            ctx.strokeStyle = grad;
-            ctx.beginPath();
-            ctx.moveTo(sx, sy);
-            ctx.lineTo(ex, ey);
-            ctx.stroke();
-          }
-        }
-        return true;
-      }
-
-      function frame(now) {
-        rafId = 0;
-        if (document.hidden) return;
-        measure();
-        if (!streaks.length && nextSpawnAt === 0) {
-          const duration = spawn(now - 900);
-          spawn(now + 450);
-          nextSpawnAt = now + Math.min(1200, (duration / atOnce) * 0.8);
-        } else if (now >= nextSpawnAt && streaks.length < atOnce + 2) {
-          const duration = spawn(now);
-          nextSpawnAt = now + (duration / atOnce) * (0.6 + Math.random() * 0.8);
-        }
-        ctx.clearRect(0, 0, width, height);
-        for (let i = streaks.length - 1; i >= 0; i--) {
-          if (!drawStreak(streaks[i], now)) streaks.splice(i, 1);
-        }
-        rafId = requestAnimationFrame(frame);
-      }
-
-      function start() {
-        if (rafId || document.hidden) return;
-        measure();
-        nextSpawnAt = 0;
-        rafId = requestAnimationFrame(frame);
-      }
-
-      addEventListener("resize", measure, { passive: true });
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
-          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-        } else {
-          streaks.length = 0;
-          nextSpawnAt = 0;
-          start();
-        }
-      });
-      start();
     })();
   </script>
   <script>
