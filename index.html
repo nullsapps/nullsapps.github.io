@@ -856,7 +856,7 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 20px rgba(0, 0, 0, 0.28);
     }
     .pwa-banner[hidden] { display: none; }
-    .pwa-banner:not([hidden]) + .hero { margin-top: clamp(8px, 2vw, 16px); margin-bottom: clamp(18px, 3vw, 28px); }
+    .pwa-banner:not([hidden]) + .hero { margin-top: clamp(6px, 1.5vw, 12px); margin-bottom: clamp(44px, 5vw, 54px); }
     .pwa-btn {
       display: inline-flex;
       align-items: center;
@@ -1041,6 +1041,133 @@
     /* Keep the footer line clear of the drift along the bottom. */
     body .site-footer { padding-bottom: 34px; }
     @media (max-width: 600px) { body .site-footer { padding-bottom: 26px; } }
+    /* Null snowman perched on the snowy top edge of Lineup's card */
+    .null-mascot {
+      position: absolute;
+      left: 16px;
+      bottom: calc(100% - 9px);
+      z-index: 3;
+      display: flex;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+    .null-snowman-wrap {
+      position: relative;
+      flex: 0 0 auto;
+      width: 78px;
+      height: 98px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      pointer-events: auto;
+      transform-origin: 50% 92%;
+      animation: snowman-sway 5.5s ease-in-out infinite;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .null-snowman-wrap.is-hop { animation: snowman-hop 0.42s cubic-bezier(.22, 1.3, .36, 1); }
+    .null-snowman-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.52));
+    }
+    .null-glint {
+      position: absolute;
+      left: 48%;
+      top: 66%;
+      width: 12px;
+      height: 12px;
+      pointer-events: none;
+      background: radial-gradient(circle, #fff 0%, rgba(224, 244, 255, 0.9) 22%, transparent 64%);
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+      animation: chain-glint 4.4s ease-in-out infinite;
+    }
+    .null-glint::before,
+    .null-glint::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      background: linear-gradient(90deg, transparent, #fff, transparent);
+      transform: translate(-50%, -50%);
+    }
+    .null-glint::before { width: 12px; height: 1.5px; }
+    .null-glint::after { width: 1.5px; height: 12px; background: linear-gradient(180deg, transparent, #fff, transparent); }
+    .null-speech {
+      position: relative;
+      margin: 34px 0 0 4px;
+      padding: 6px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 13px;
+      background: linear-gradient(180deg, rgba(16, 35, 29, 0.92) 0%, rgba(9, 21, 17, 0.95) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 20px rgba(0, 0, 0, 0.42);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 550;
+      line-height: 1.3;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .null-speech::before {
+      content: "";
+      position: absolute;
+      left: -5px;
+      top: 12px;
+      width: 8px;
+      height: 8px;
+      background: rgba(13, 29, 24, 0.95);
+      border-left: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      transform: rotate(45deg);
+    }
+    .null-speech-text {
+      display: inline-block;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .null-speech-text.is-fading { opacity: 0; transform: translateY(2px); }
+    .null-speech-cursor {
+      display: inline-block;
+      width: 1.5px;
+      height: 0.9em;
+      margin-left: 2px;
+      vertical-align: -0.1em;
+      border-radius: 1px;
+      background: #f8c652;
+      animation: caret-blink 1s steps(1) infinite;
+    }
+    @keyframes snowman-sway {
+      0%, 100% { transform: rotate(-1.4deg); }
+      50% { transform: rotate(1.4deg); }
+    }
+    @keyframes snowman-hop {
+      0% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-7px) scale(1.04, 0.96); }
+      75% { transform: translateY(1px) scale(0.98, 1.02); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes chain-glint {
+      0%, 74%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(0deg); }
+      84% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(22deg); }
+      92% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(45deg); }
+    }
+    @media (max-width: 800px) {
+      #lineup { margin-top: 26px; }
+    }
+    @media (max-width: 600px) {
+      #lineup { margin-top: 24px; }
+      .null-mascot { left: 10px; bottom: calc(100% - 7px); }
+      .null-snowman-wrap { width: 64px; height: 80px; }
+      .null-speech { margin: 24px 0 0 4px; padding: 5px 10px; font-size: 12px; }
+      .null-speech::before { top: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .null-snowman-wrap, .null-glint, .null-speech-cursor { animation: none; }
+      .null-speech-cursor { display: none; }
+    }
+    @media print { .null-mascot { display: none; } }
     /* A string of C9 bulbs along the top bar and down both sides. */
     .lights {
       position: fixed;
@@ -1056,7 +1183,7 @@
     /* Hero: a word typed, held, taken back, and the next one typed */
     .hero {
       text-align: center;
-      margin: clamp(8px, 4vw, 36px) auto clamp(26px, 5vw, 44px);
+      margin: clamp(8px, 3vw, 24px) auto clamp(44px, 5vw, 54px);
       max-width: 760px;
     }
     .hero-title {
@@ -1290,6 +1417,13 @@
 
     <div class="apps">
       <article class="app" id="lineup" data-project-card aria-labelledby="lineup-name">
+        <div class="null-mascot">
+          <button class="null-snowman-wrap" id="null-snowman" type="button" aria-label="Null the snowman says: Enjoy my apps">
+            <img class="null-snowman-img" src="assets/null-snowman.png" width="78" height="98" alt="">
+            <span class="null-glint" aria-hidden="true"></span>
+          </button>
+          <div class="null-speech" aria-live="polite"><span class="null-speech-text" id="null-speech-text">Enjoy my apps ❄️</span><span class="null-speech-cursor" aria-hidden="true"></span></div>
+        </div>
         <header class="app-head">
           <span class="app-icon"><img src="assets/lineup-icon.png" alt="" width="54" height="54"></span>
           <div class="app-title">
@@ -1902,6 +2036,67 @@
     })();
   </script>
   <script>
+    // Null snowman greeting: gently types and cycles warm holiday messages
+    // beside the snowman perched on Lineup's card. Static for reduced motion.
+    (() => {
+      const textEl = document.getElementById("null-speech-text");
+      const snowman = document.getElementById("null-snowman");
+      if (!textEl) return;
+      const lines = ["Enjoy my apps ❄️", "Happy Holidays!", "Stay warm & stream on"];
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let idx = 0, timer = 0, runId = 0;
+
+      function typeLine(str) {
+        const myRun = ++runId;
+        clearTimeout(timer);
+        if (still) { textEl.textContent = str; return; }
+        const chars = [...str];
+        let shown = 0;
+        textEl.textContent = "";
+        const tick = () => {
+          if (myRun !== runId) return;
+          shown++;
+          textEl.textContent = chars.slice(0, shown).join("");
+          if (shown < chars.length) {
+            timer = setTimeout(tick, 52 + Math.random() * 28);
+          } else {
+            timer = setTimeout(() => {
+              if (myRun !== runId) return;
+              textEl.classList.add("is-fading");
+              timer = setTimeout(() => {
+                if (myRun !== runId) return;
+                textEl.classList.remove("is-fading");
+                idx = (idx + 1) % lines.length;
+                typeLine(lines[idx]);
+              }, 240);
+            }, 4200);
+          }
+        };
+        tick();
+      }
+
+      snowman?.addEventListener("click", () => {
+        snowman.classList.remove("is-hop");
+        void snowman.offsetWidth;
+        snowman.classList.add("is-hop");
+        idx = (idx + 1) % lines.length;
+        textEl.classList.remove("is-fading");
+        typeLine(lines[idx]);
+      });
+
+      if (!still) {
+        timer = setTimeout(() => {
+          textEl.classList.add("is-fading");
+          timer = setTimeout(() => {
+            textEl.classList.remove("is-fading");
+            idx = 1;
+            typeLine(lines[idx]);
+          }, 240);
+        }, 4200);
+      }
+    })();
+  </script>
+  <script>
     // Snow: flakes drift down behind the page, settle in a cap on top of
     // each app card and build a drift along the bottom of the screen.
     // Reduced motion keeps the settled snow and skips the falling.
@@ -2432,12 +2627,13 @@
       const bctx = base.getContext("2d");
 
       const lightColors = [
-        [255, 214, 118], // warm gold
-        [255, 72, 68],   // ruby red
-        [255, 198, 88],  // champagne amber
-        [52, 224, 126],  // emerald
-        [255, 224, 150], // warm white
-        [92, 168, 255],  // ice blue
+        [255, 224, 146], // warm incandescent white-gold
+        [255, 188, 76],  // warm amber-gold
+        [255, 68, 64],   // warm ruby red
+        [255, 230, 162], // soft champagne white
+        [54, 212, 124],  // classic emerald
+        [255, 198, 92],  // candlelight gold
+        [82, 162, 255],  // winter blue
       ];
       const ornamentColors = [
         ["#ff5c6a", "#b8142b", "#590814"], // ruby red
@@ -2453,42 +2649,52 @@
       const smooth = t => t * t * (3 - 2 * t);
 
       function makeMiniGlow(c) {
-        const r = 10, k = dpr;
+        const r = 7, k = dpr;
         const cv = document.createElement("canvas");
         cv.width = cv.height = Math.ceil(r * 2 * k);
         const g = cv.getContext("2d");
         g.scale(k, k);
-        const rg = g.createRadialGradient(r, r, 0, r, r, r);
-        rg.addColorStop(0, `rgba(255,255,255,0.96)`);
-        rg.addColorStop(0.2, `rgba(${c[0]},${c[1]},${c[2]},0.85)`);
-        rg.addColorStop(0.5, `rgba(${c[0]},${c[1]},${c[2]},0.24)`);
-        rg.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
-        g.fillStyle = rg;
+        // Soft atmospheric halo around the needle cluster
+        const halo = g.createRadialGradient(r, r, 0, r, r, r);
+        halo.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},0.62)`);
+        halo.addColorStop(0.32, `rgba(${c[0]},${c[1]},${c[2]},0.22)`);
+        halo.addColorStop(0.68, `rgba(${c[0]},${c[1]},${c[2]},0.05)`);
+        halo.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
+        g.fillStyle = halo;
         g.fillRect(0, 0, r * 2, r * 2);
+        // Tiny jewel-like incandescent filament core
+        const core = g.createRadialGradient(r, r, 0, r, r, 2.2);
+        core.addColorStop(0, "rgba(255,255,250,0.98)");
+        core.addColorStop(0.45, `rgba(${c[0]},${c[1]},${c[2]},0.95)`);
+        core.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
+        g.fillStyle = core;
+        g.beginPath();
+        g.arc(r, r, 2.2, 0, Math.PI * 2);
+        g.fill();
         return cv;
       }
 
       function drawStar(g, x, y, r) {
-        const halo = g.createRadialGradient(x, y, 0, x, y, r * 3.2);
-        halo.addColorStop(0, "rgba(255, 232, 148, 0.72)");
-        halo.addColorStop(0.45, "rgba(255, 198, 86, 0.18)");
+        const halo = g.createRadialGradient(x, y, 0, x, y, r * 2.8);
+        halo.addColorStop(0, "rgba(255, 232, 152, 0.56)");
+        halo.addColorStop(0.42, "rgba(255, 198, 86, 0.14)");
         halo.addColorStop(1, "rgba(255, 198, 86, 0)");
         g.fillStyle = halo;
         g.beginPath();
-        g.arc(x, y, r * 3.2, 0, Math.PI * 2);
+        g.arc(x, y, r * 2.8, 0, Math.PI * 2);
         g.fill();
 
         g.beginPath();
         for (let i = 0; i < 10; i++) {
           const ang = -Math.PI / 2 + (i * Math.PI) / 5;
-          const rad = i % 2 === 0 ? r : r * 0.44;
+          const rad = i % 2 === 0 ? r : r * 0.4;
           const px = x + Math.cos(ang) * rad;
           const py = y + Math.sin(ang) * rad;
           if (i === 0) g.moveTo(px, py);
           else g.lineTo(px, py);
         }
         g.closePath();
-        g.fillStyle = "#ffe596";
+        g.fillStyle = "#ffe89e";
         g.fill();
       }
 
@@ -2574,53 +2780,64 @@
           g.stroke();
         }
 
-        // Wrapped light strands & subtle gold garland swooping diagonally across boughs
-        const strands = far ? 3 : 4;
+        // Realistic spiral-wrapped fairy-light garlands hugging the pine boughs
+        const strands = far ? 4 : 5;
         for (let s = 0; s < strands; s++) {
-          const p = (s + 0.65) / (strands + 0.35);
-          const yLeft = topY + p * foliageH * 0.92;
-          const yRight = Math.min(foliageBottom - 4, yLeft + foliageH * 0.13);
-          const spanL = (w * 0.44) * Math.min(1, 0.24 + p * 0.82);
-          const spanR = (w * 0.46) * Math.min(1, 0.3 + (p + 0.1) * 0.82);
+          const p = (s + 0.55) / (strands + 0.35);
+          const tilt = (s % 2 === 0 ? 1 : -1) * foliageH * 0.075;
+          const yMid = topY + p * foliageH * 0.9;
+          const yLeft = Math.max(topY + 6, Math.min(foliageBottom - 5, yMid - tilt));
+          const yRight = Math.max(topY + 6, Math.min(foliageBottom - 5, yMid + tilt));
+          const spanL = (w * 0.42) * Math.min(0.95, 0.18 + ((yLeft - topY) / foliageH) * 0.84);
+          const spanR = (w * 0.42) * Math.min(0.95, 0.18 + ((yRight - topY) / foliageH) * 0.84);
           const x0 = x - spanL, x1 = x + spanR;
           const cx = (x0 + x1) * 0.5;
-          const cy = Math.max(yLeft, yRight) + 5 + s * 1.4;
+          const cy = (yLeft + yRight) * 0.5 + 4.5 + s * 1.1;
 
-          // Subtle dark wire / tinsel drape
-          g.strokeStyle = far ? "rgba(248, 206, 118, 0.09)" : "rgba(248, 206, 118, 0.18)";
-          g.lineWidth = far ? 0.75 : 1;
+          // Subtle dark evergreen wire with a whisper of gold garland sheen
+          g.strokeStyle = far ? "rgba(8, 26, 18, 0.65)" : "rgba(6, 20, 14, 0.82)";
+          g.lineWidth = far ? 0.9 : 1.15;
           g.beginPath();
           g.moveTo(x0, yLeft);
           g.quadraticCurveTo(cx, cy, x1, yRight);
           g.stroke();
 
-          // Mini lights along the wrapped strand
-          const count = Math.max(3, Math.round((x1 - x0) / (far ? 16 : 12)));
+          g.strokeStyle = far ? "rgba(250, 214, 130, 0.1)" : "rgba(250, 214, 130, 0.16)";
+          g.lineWidth = 0.65;
+          g.beginPath();
+          g.moveTo(x0, yLeft + 0.5);
+          g.quadraticCurveTo(cx, cy + 0.5, x1, yRight + 0.5);
+          g.stroke();
+
+          // Delicate incandescent fairy bulbs tucked organically along the strand
+          const span = Math.hypot(x1 - x0, yRight - yLeft);
+          const count = Math.max(3, Math.round(span / (far ? 13 : 9.5)));
           for (let b = 0; b < count; b++) {
-            const u = (b + 0.5) / count;
+            const seed = idx * 53 + s * 17 + b;
+            const jitterU = (rnd(seed, 1) - 0.5) * (0.45 / count);
+            const u = Math.max(0.06, Math.min(0.94, (b + 0.5) / count + jitterU));
             const inv = 1 - u;
             const bx = inv * inv * x0 + 2 * inv * u * cx + u * u * x1;
-            const by = inv * inv * yLeft + 2 * inv * u * cy + u * u * yRight;
-            const seed = idx * 41 + s * 13 + b;
+            const by = inv * inv * yLeft + 2 * inv * u * cy + u * u * yRight + (rnd(seed, 2) - 0.5) * 2.2;
             const ci = seed % lightColors.length;
             const isTwinkle = !still && (seed % 3 !== 0);
-            const r = far ? 6.5 : 8.5;
+            const r = (far ? 4.8 : 6.0) + rnd(seed, 4) * 1.1;
             if (isTwinkle) {
               twinklers.push({
                 x: bx, y: by, ci, r,
-                alpha: far ? 0.65 : 0.95,
-                period: 2.2 + rnd(seed, 3) * 2.8,
+                alpha: far ? 0.62 : 0.92,
+                period: 2.0 + rnd(seed, 3) * 2.8,
                 offset: rnd(seed, 7) * 10,
               });
-              // Dim unlit filament dot on base
-              g.fillStyle = "rgba(255, 240, 210, 0.2)";
+              // Subtle unlit glass bead on base
+              g.fillStyle = "rgba(255, 240, 200, 0.18)";
               g.beginPath();
-              g.arc(bx, by, 1.1, 0, Math.PI * 2);
+              g.arc(bx, by, 0.95, 0, Math.PI * 2);
               g.fill();
             } else {
               g.save();
               g.globalCompositeOperation = "lighter";
-              g.globalAlpha = far ? 0.6 : 0.9;
+              g.globalAlpha = far ? 0.58 : 0.88;
               g.drawImage(glowSprites[ci], bx - r, by - r, r * 2, r * 2);
               g.restore();
             }
@@ -2628,20 +2845,20 @@
         }
 
         // Glossy glass bauble ornaments nestled between light strands
-        const ornCount = far ? 3 : (h > 135 ? 8 : 6);
+        const ornCount = far ? 3 : (h > 130 ? 8 : 6);
         for (let o = 0; o < ornCount; o++) {
           const seed = idx * 29 + o * 7;
-          const p = 0.22 + ((o + 0.4) / ornCount) * 0.68;
-          const maxSpan = (w * 0.38) * p;
-          const side = (o % 2 === 0 ? -1 : 1) * (0.28 + rnd(seed, 5) * 0.68);
+          const p = 0.24 + ((o + 0.4) / ornCount) * 0.66;
+          const maxSpan = (w * 0.36) * p;
+          const side = (o % 2 === 0 ? -1 : 1) * (0.25 + rnd(seed, 5) * 0.66);
           const ox = x + side * maxSpan;
           const oy = topY + p * foliageH;
-          const or = (far ? 2.1 : 2.8) + rnd(seed, 9) * 0.8;
+          const or = (far ? 1.9 : 2.5) + rnd(seed, 9) * 0.75;
           drawOrnament(g, ox, oy, or, ornamentColors[seed % ornamentColors.length]);
         }
 
         // Glowing warm star topper on featured trees
-        if (hasStar) drawStar(g, x, topY - 2, far ? 4.2 : 5.6);
+        if (hasStar) drawStar(g, x, topY - 2, far ? 3.8 : 4.8);
       }
 
       function layout() {
