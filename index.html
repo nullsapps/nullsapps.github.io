@@ -544,15 +544,65 @@
       background: linear-gradient(180deg, rgba(11, 24, 20, 0.72) 0%, rgba(7, 15, 13, 0.8) 100%);
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
     }
-    /* With a window open, the page's own content steps back, leaving the
-       grid behind the window rather than cards and text to read through. */
+    /* With a full window open, the page's own content steps back. Quick-info
+       bubbles keep the site softly visible behind them like an app popover. */
     :is(.site-top, .site-footer, main.wrap > :not(dialog)) { transition: opacity 0.2s ease; }
-    body:has(dialog[open]) :is(.site-top, .site-footer, main.wrap > :not(dialog)) { opacity: 0; }
+    body:has(dialog[open]:not(.quick-bubble)) :is(.site-top, .site-footer, main.wrap > :not(dialog)) { opacity: 0; }
     .release-dialog[open] {
       animation: dialog-in 0.18s cubic-bezier(.2, .8, .2, 1);
     }
     .release-dialog::backdrop {
       background: rgba(0, 0, 0, 0.18);
+    }
+    .release-dialog.quick-bubble {
+      --dialog-height: min(540px, calc(74dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+      width: min(440px, calc(100% - 32px));
+      margin: auto;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(15, 31, 26, 0.94) 0%, rgba(9, 19, 16, 0.96) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 64px rgba(0, 0, 0, 0.62);
+    }
+    .release-dialog.quick-bubble[open] {
+      animation: bubble-pop 0.24s cubic-bezier(.22, 1.15, .36, 1);
+    }
+    .release-dialog.quick-bubble::backdrop {
+      background: rgba(3, 8, 6, 0.54);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+    }
+    .quick-bubble .dialog-head {
+      padding: 15px 18px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .bubble-title {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .bubble-icon {
+      display: block;
+      flex: 0 0 auto;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    }
+    .quick-bubble .dialog-kicker { font-size: 12px; }
+    .quick-bubble .dialog-head h2 { font-size: 17px; line-height: 1.2; }
+    .quick-bubble .dialog-content { padding: 14px 18px 18px; }
+    .quick-bubble .dialog-intro { font-size: 13.75px; line-height: 1.5; }
+    .quick-bubble .release-build { margin-top: 14px; }
+    .quick-bubble .release-list li { font-size: 14px; line-height: 1.54; }
+    .quick-bubble .release-list li + li { margin-top: 7px; }
+    .quick-bubble .feature { padding: 11px 0 12px; }
+    .quick-bubble .feature h3 { font-size: 14.5px; }
+    .quick-bubble .feature p { font-size: 13.75px; line-height: 1.52; }
+    @keyframes bubble-pop {
+      0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+      65% { opacity: 1; transform: translateY(-1px) scale(1.012); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     .dialog-body {
       display: flex;
@@ -821,7 +871,30 @@
       white-space: nowrap;
       cursor: pointer;
     }
-    .pwa-btn svg { width: 13.5px; height: 13.5px; color: #f8c652; }
+    .pwa-btn svg { width: 14px; height: 14px; color: #f8c652; overflow: hidden; }
+    .pwa-btn.is-primary svg { color: #fff; }
+    .pwa-arrow {
+      animation: pwa-arrow-dl 2.1s cubic-bezier(.4, 0, .2, 1) infinite;
+      will-change: transform, opacity;
+    }
+    .pwa-tray {
+      transform-origin: 12px 20px;
+      animation: pwa-tray-glint 2.1s ease-in-out infinite;
+    }
+    @keyframes pwa-arrow-dl {
+      0%, 38% { opacity: 1; transform: translateY(0); }
+      58% { opacity: 1; transform: translateY(2.5px); }
+      74% { opacity: 0; transform: translateY(8px); }
+      78% { opacity: 0; transform: translateY(-9px); }
+      94%, 100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pwa-tray-glint {
+      0%, 48%, 90%, 100% { opacity: 0.72; }
+      68% { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pwa-arrow, .pwa-tray { animation: none; opacity: 1; transform: none; }
+    }
     .pwa-btn.is-primary {
       height: 34px;
       padding: 0 16px;
@@ -1140,8 +1213,17 @@
         border-radius: 20px;
       }
       .release-dialog[open] { animation-name: sheet-in; }
+      .release-dialog.quick-bubble {
+        --dialog-height: min(520px, calc(70dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+        width: calc(100% - 32px);
+        margin: auto;
+        border-radius: 26px;
+      }
+      .release-dialog.quick-bubble[open] { animation-name: bubble-pop; }
       .dialog-head { padding: 16px 18px 13px; }
       .dialog-content { padding: 14px 18px calc(22px + env(safe-area-inset-bottom)); }
+      .quick-bubble .dialog-head { padding: 14px 16px 11px; }
+      .quick-bubble .dialog-content { padding: 13px 16px 18px; }
     }
     @media (max-width: 390px) {
       .brand-word { display: none; }
@@ -1193,7 +1275,7 @@
     <h1 class="sr-only">Null’s Apps</h1>
 
     <aside class="pwa-banner" id="pwa-banner" aria-label="Install web app">
-      <button class="pwa-btn" id="pwa-open" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"/></svg>Install</button>
+      <button class="pwa-btn" id="pwa-open" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="pwa-arrow"><path d="M12 4v11.5m-4.5-4.5L12 15.5l4.5-4.5"/></g><path class="pwa-tray" d="M5 20h14"/></svg>Install</button>
       <button class="pwa-dismiss" id="pwa-dismiss" type="button" aria-label="Dismiss install prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </aside>
 
@@ -1293,9 +1375,9 @@
       <p class="source-hint">Every IPA here is unsigned, so install it through a compatible signer.<span class="feed-status" data-feed-status></span></p>
     </section>
 
-    <dialog class="release-dialog" id="lineup-release" aria-labelledby="lineup-release-title">
+    <dialog class="release-dialog quick-bubble" id="lineup-release" aria-labelledby="lineup-release-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">Lineup · latest release</p><h2 id="lineup-release-title" tabindex="-1" autofocus>Release notes</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close release notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><div class="bubble-title"><img class="bubble-icon" src="assets/lineup-icon.png" width="32" height="32" alt=""><div><p class="dialog-kicker">Lineup · latest release</p><h2 id="lineup-release-title" tabindex="-1" autofocus>Release notes</h2></div></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close release notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
         <div class="dialog-content">
         <p class="dialog-intro">Here’s what’s new in Lineup on iPhone and Apple TV.</p>
         <section class="release-build" data-release-notes-bundle="com.nulldev85.NullSports.iOS" data-notes-build="0.21.0-1544">
@@ -1311,9 +1393,9 @@
       </div>
     </dialog>
 
-    <dialog class="release-dialog" id="nullsign-release" aria-labelledby="nullsign-release-title">
+    <dialog class="release-dialog quick-bubble" id="nullsign-release" aria-labelledby="nullsign-release-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">NullSign · latest release</p><h2 id="nullsign-release-title" tabindex="-1" autofocus>Release notes</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close release notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><div class="bubble-title"><img class="bubble-icon" src="assets/nullsign-icon.png" width="32" height="32" alt=""><div><p class="dialog-kicker">NullSign · latest release</p><h2 id="nullsign-release-title" tabindex="-1" autofocus>Release notes</h2></div></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close release notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
         <div class="dialog-content">
         <p class="dialog-intro">The latest NullSign build is the current iOS signing and installation release.</p>
         <section class="release-build" data-release-notes-bundle="com.elmat.NullSign" data-notes-build="2.0.0-89">
@@ -1332,9 +1414,9 @@
       </div>
     </dialog>
 
-    <dialog class="release-dialog" id="lineup-features" aria-labelledby="lineup-features-title">
+    <dialog class="release-dialog quick-bubble" id="lineup-features" aria-labelledby="lineup-features-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">Lineup · what it does</p><h2 id="lineup-features-title" tabindex="-1" autofocus>Features</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><div class="bubble-title"><img class="bubble-icon" src="assets/lineup-icon.png" width="32" height="32" alt=""><div><p class="dialog-kicker">Lineup · what it does</p><h2 id="lineup-features-title" tabindex="-1" autofocus>Features</h2></div></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
         <div class="dialog-content">
         <div class="feature-list" aria-label="Lineup features">
           <section class="feature"><h3>Live sports &amp; teams</h3><p>Follow the NFL, NBA, NHL, MLB, college football and basketball, soccer, tennis, UFC, Formula 1 and NASCAR. Check schedules, live scores and team pages, then jump straight to the channel showing a game, or to your provider’s catch-up when it has one. On iPhone, a game that hasn’t started opens its own page, with each side’s recent form and every channel showing it across your playlists. If a channel won’t start, Lineup moves on to the next one and remembers which channels let you down. NFL teams you follow also get Game Replays. Hide the sports you don’t watch, and choose which Top 25 shows next to college teams.</p></section>
@@ -1349,9 +1431,9 @@
       </div>
     </dialog>
 
-    <dialog class="release-dialog" id="nullsign-features" aria-labelledby="nullsign-features-title">
+    <dialog class="release-dialog quick-bubble" id="nullsign-features" aria-labelledby="nullsign-features-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">NullSign · what it does</p><h2 id="nullsign-features-title" tabindex="-1" autofocus>Features</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><div class="bubble-title"><img class="bubble-icon" src="assets/nullsign-icon.png" width="32" height="32" alt=""><div><p class="dialog-kicker">NullSign · what it does</p><h2 id="nullsign-features-title" tabindex="-1" autofocus>Features</h2></div></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
         <div class="dialog-content">
         <div class="feature-list" aria-label="NullSign features">
           <section class="feature"><h3>Sign on your device</h3><p>Use your own .p12 certificate and matching .mobileprovision profile to sign an IPA right on your iPhone. Your certificate never gets uploaded to a remote signing service.</p></section>
@@ -1396,11 +1478,11 @@
       </div>
     </dialog>
 
-    <dialog class="release-dialog" id="install-webapp" aria-labelledby="install-webapp-title">
+    <dialog class="release-dialog quick-bubble" id="install-webapp" aria-labelledby="install-webapp-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">Null’s Apps · Web App</p><h2 id="install-webapp-title" tabindex="-1" autofocus>Install</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close install guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><div class="bubble-title"><img class="bubble-icon" src="assets/apple-touch-icon.png" width="32" height="32" alt=""><div><p class="dialog-kicker">Null’s Apps · Web App</p><h2 id="install-webapp-title" tabindex="-1" autofocus>Install</h2></div></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close install guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
         <div class="dialog-content">
-          <button class="pwa-btn is-primary" id="pwa-install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"/></svg>Install now</button>
+          <button class="pwa-btn is-primary" id="pwa-install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="pwa-arrow"><path d="M12 4v11.5m-4.5-4.5L12 15.5l4.5-4.5"/></g><path class="pwa-tray" d="M5 20h14"/></svg>Install now</button>
           <div class="pwa-devices">
             <details class="install-trouble pwa-device" name="pwa-device" data-pwa-device="ios">
               <summary class="help-toggle">iPhone &amp; iPad</summary>
