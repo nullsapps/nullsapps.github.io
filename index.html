@@ -42,9 +42,9 @@
       font-weight: 550 900;
       font-display: swap;
     }
-    @property --blend-a { syntax: "<color>"; inherits: true; initial-value: #ff624d; }
-    @property --blend-b { syntax: "<color>"; inherits: true; initial-value: #f472b6; }
-    @property --blend-c { syntax: "<color>"; inherits: true; initial-value: #a78bfa; }
+    @property --blend-a { syntax: "<color>"; inherits: true; initial-value: #ff4d5e; }
+    @property --blend-b { syntax: "<color>"; inherits: true; initial-value: #f8c652; }
+    @property --blend-c { syntax: "<color>"; inherits: true; initial-value: #34d399; }
     :root {
       color-scheme: dark;
       --bg: #060d0b;
@@ -56,18 +56,16 @@
       --text: #f4f4f5;
       --text-2: #a1a1aa;
       --text-3: #71717a;
-      --focus: rgba(255, 98, 77, 0.8);
-      --coral: #ff624d;
-      --coral-deep: #f03a24;
-      --pink: #f472b6;
-      --violet: #a78bfa;
-      --sky: #60a5fa;
-      --teal: #2dd4bf;
-      /* The typed word's colours; animated directly on .typed-word so the
-         rest of the page doesn't recalculate inherited styles every frame. */
-      --blend-a: var(--coral);
-      --blend-b: var(--pink);
-      --blend-c: var(--violet);
+      --focus: rgba(230, 57, 80, 0.8);
+      --holly: #ff4d5e;
+      --gold: #f8c652;
+      --pine: #34d399;
+      --frost: #e0f2fe;
+      /* The typed word's Christmas colours; animated directly on .typed-word so
+         the rest of the page doesn't recalculate inherited styles every frame. */
+      --blend-a: var(--holly);
+      --blend-b: var(--gold);
+      --blend-c: var(--pine);
       --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
       --dots: "Null Dots", var(--sans);
@@ -1035,10 +1033,10 @@
        to centre instead of jumping there. */
     .typed-line { display: inline-block; white-space: nowrap; }
     @keyframes blend-drift {
-      0%, 100% { --blend-a: var(--coral); --blend-b: var(--pink); --blend-c: var(--violet); }
-      25% { --blend-a: var(--violet); --blend-b: var(--sky); --blend-c: var(--pink); }
-      50% { --blend-a: var(--sky); --blend-b: var(--teal); --blend-c: var(--violet); }
-      75% { --blend-a: var(--teal); --blend-b: var(--violet); --blend-c: var(--coral); }
+      0%, 100% { --blend-a: var(--holly); --blend-b: var(--gold); --blend-c: var(--pine); }
+      25% { --blend-a: var(--gold); --blend-b: var(--pine); --blend-c: var(--frost); }
+      50% { --blend-a: var(--pine); --blend-b: var(--frost); --blend-c: var(--holly); }
+      75% { --blend-a: var(--frost); --blend-b: var(--holly); --blend-c: var(--gold); }
     }
     /* A tile is three buttons wide; -150% moves it exactly one tile. */
     @keyframes button-flow { to { background-position: -150% 50%; } }
@@ -1050,8 +1048,8 @@
       margin: 0 0.14em 0 0.06em;
       vertical-align: -0.1em;
       border-radius: 2px;
-      background: linear-gradient(to bottom, var(--pink), var(--teal));
-      box-shadow: 0 0 12px rgba(244, 114, 182, 0.5);
+      background: linear-gradient(to bottom, var(--gold), var(--holly));
+      box-shadow: 0 0 12px rgba(248, 198, 82, 0.55);
       animation: caret-blink 1.05s steps(1) infinite;
     }
     .typed-line.is-typing .typed-caret { animation: none; opacity: 1; }
