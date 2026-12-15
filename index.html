@@ -2252,11 +2252,12 @@
           bctx.stroke(path);
           for (const p of run.pts) {
             const ci = n % colors.length;
-            // Every seventh bulb fades fully off and on, spread along all three runs.
-            const twinkle = n % 7 === 3;
+            // About two-thirds of the bulbs gently fade off and back on out of
+            // phase so several across the top and sides are always twinkling.
+            const twinkle = n % 3 !== 1;
             bulbs.push({
               x: p.x, y: p.y, cos: Math.cos(p.a), sin: Math.sin(p.a), ci,
-              twinkle, period: 4 + rnd(n, 11) * 5, offset: rnd(n, 13) * 8,
+              twinkle, period: 2.6 + rnd(n, 11) * 2.6, offset: rnd(n, 13) * 12,
             });
             n++;
           }
@@ -2279,11 +2280,12 @@
         bctx.setTransform(1, 0, 0, 1, 0, 0);
       }
 
-      // Bulbs burn steadily; the twinklers fade off and back on.
+      // Steady bulbs stay lit; twinklers smoothly fade down, rest, and bloom back on.
+      const smooth = t => t * t * (3 - 2 * t);
       function brightness(b, secs) {
         if (!b.twinkle) return 1;
         const c = (secs + b.offset) % b.period;
-        return c < 0.35 ? 1 - c / 0.35 : c < 0.85 ? 0 : c < 1.35 ? (c - 0.85) / 0.5 : 1;
+        return c < 0.55 ? 1 - smooth(c / 0.55) : c < 1.0 ? 0 : c < 1.65 ? smooth((c - 1.0) / 0.65) : 1;
       }
 
       function draw(now) {
