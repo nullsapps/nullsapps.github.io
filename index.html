@@ -4,10 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#060d0b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Null’s Apps">
   <meta name="description" content="Lineup and NullSign for iPhone and Apple TV: what each app does, what changed in its latest build, and where to download it.">
   <meta property="og:title" content="Null’s Apps">
   <meta property="og:description" content="Lineup and NullSign for iPhone and Apple TV.">
   <title>Null’s Apps</title>
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
@@ -58,12 +63,11 @@
       --violet: #a78bfa;
       --sky: #60a5fa;
       --teal: #2dd4bf;
-      /* The typed word's colours, always melting from one blend into the
-         next. */
+      /* The typed word's colours; animated directly on .typed-word so the
+         rest of the page doesn't recalculate inherited styles every frame. */
       --blend-a: var(--coral);
       --blend-b: var(--pink);
       --blend-c: var(--violet);
-      animation: blend-drift 16s linear infinite;
       --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
       --dots: "Null Dots", var(--sans);
@@ -237,10 +241,9 @@
       padding: 26px 26px 20px;
       border: 1px solid var(--line);
       border-radius: 20px;
-      /* Frosted pine-dark glass so snowfall and the winter sky show faintly. */
-      background: linear-gradient(180deg, rgba(11, 24, 20, 0.56) 0%, rgba(7, 15, 13, 0.64) 100%);
-      -webkit-backdrop-filter: blur(1.5px);
-      backdrop-filter: blur(1.5px);
+      /* Frosted pine-dark glass so snowfall and the winter sky show faintly
+         without triggering per-frame backdrop-filter readbacks over the snow canvas. */
+      background: linear-gradient(180deg, rgba(11, 24, 20, 0.64) 0%, rgba(7, 15, 13, 0.72) 100%);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
       scroll-margin-top: calc(var(--top) + 14px);
       transition: border-color 0.2s ease, background 0.2s ease;
@@ -377,13 +380,13 @@
       gap: 6px;
       height: 32px;
       padding: 0 13px;
-      border: 1px solid rgba(186, 240, 255, 0.28);
+      border: 1px solid rgba(255, 224, 228, 0.28);
       border-radius: 999px;
-      /* Soft aqua-to-sky sheen tailored to the cyan-navy hex background. */
-      background: linear-gradient(90deg, #2dd4bf, #22d3ee, #38bdf8, #60a5fa, #2dd4bf) 0% 50% / 300% 100% repeat-x;
-      animation: button-flow 7s linear infinite;
-      color: #07151f;
-      box-shadow: 0 4px 16px rgba(34, 211, 238, 0.26);
+      /* Deep festive crimson sheen tailored to the dark Christmas backdrop. */
+      background: linear-gradient(90deg, #b91c34, #dc2638, #e63950, #c81e3a, #b91c34) 0% 50% / 300% 100% repeat-x;
+      animation: button-flow 8s linear infinite;
+      color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 16px rgba(220, 38, 56, 0.34);
       font-size: 13.5px;
       font-weight: 600;
       text-decoration: none;
@@ -471,9 +474,7 @@
       gap: 10px;
       border: 1px solid var(--line);
       border-radius: 999px;
-      background: rgba(9, 19, 16, 0.58);
-      -webkit-backdrop-filter: blur(1.5px);
-      backdrop-filter: blur(1.5px);
+      background: rgba(9, 19, 16, 0.66);
     }
     .source-label {
       flex: 0 0 auto;
@@ -542,9 +543,7 @@
       border-radius: 20px;
       color: var(--text);
       /* The same frosted dark glass as the cards: snowfall and night sky show through. */
-      background: linear-gradient(180deg, rgba(11, 24, 20, 0.56) 0%, rgba(7, 15, 13, 0.64) 100%);
-      -webkit-backdrop-filter: blur(1.5px);
-      backdrop-filter: blur(1.5px);
+      background: linear-gradient(180deg, rgba(11, 24, 20, 0.72) 0%, rgba(7, 15, 13, 0.8) 100%);
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
     }
     /* With a window open, the page's own content steps back, leaving the
@@ -766,7 +765,7 @@
 
     /* Web Signer modal */
     #web-signer {
-      background: linear-gradient(180deg, rgba(11, 24, 20, 0.56) 0%, rgba(7, 15, 13, 0.64) 100%);
+      background: linear-gradient(180deg, rgba(11, 24, 20, 0.72) 0%, rgba(7, 15, 13, 0.8) 100%);
     }
     /* One height for both tabs. The signer reports its own height, so the
        sheet grew for Tutorial and shrank for Signer, and its edge jumped
@@ -793,6 +792,110 @@
       text-align: center;
     }
 
+    /* Installable web-app prompt at the top of the page */
+    .pwa-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      max-width: 640px;
+      margin: 12px auto 8px;
+      padding: 8px 10px 8px 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(13, 28, 23, 0.72) 0%, rgba(8, 17, 14, 0.78) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .pwa-banner[hidden] { display: none; }
+    .pwa-banner:not([hidden]) + .hero { margin-top: clamp(8px, 2vw, 16px); margin-bottom: clamp(18px, 3vw, 26px); }
+    .pwa-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .pwa-icon {
+      display: block;
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    }
+    .pwa-copy { min-width: 0; }
+    .pwa-title {
+      margin: 0;
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .pwa-sub {
+      margin: 1px 0 0;
+      color: var(--text-2);
+      font-size: 12.5px;
+      line-height: 1.35;
+    }
+    .pwa-actions {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 6px;
+    }
+    .pwa-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      padding: 0 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 550;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .pwa-btn.is-primary {
+      border-color: rgba(255, 224, 228, 0.28);
+      background: linear-gradient(90deg, #b91c34, #dc2638, #e63950);
+      color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 12px rgba(220, 38, 56, 0.28);
+    }
+    .pwa-btn[hidden] { display: none; }
+    .pwa-dismiss {
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-3);
+      cursor: pointer;
+    }
+    .pwa-dismiss svg { width: 13px; height: 13px; }
+    @media (hover: hover) {
+      .pwa-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.24); }
+      .pwa-btn.is-primary:hover { filter: brightness(1.1); }
+      .pwa-dismiss:hover { color: var(--text); background: var(--surface-hover); }
+    }
+    .pwa-guide-group { margin-top: 18px; }
+    .pwa-guide-group:first-of-type { margin-top: 14px; }
+    .pwa-guide-group h3 {
+      margin: 0 0 8px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .pwa-guide-group .install-steps { margin: 0; }
+    .pwa-guide-group .install-steps li { margin-bottom: 8px; }
+    .pwa-guide-group .install-steps li:last-child { margin-bottom: 0; }
+
     /* Darker Christmas night backdrop: deep evergreen night sky with subtle
        cranberry & warm candlelight glows, distant stars, and dark pine treeline */
     .grid-field {
@@ -800,6 +903,7 @@
       inset: 0;
       z-index: 0;
       overflow: hidden;
+      contain: layout style paint;
       pointer-events: none;
       background:
         radial-gradient(64% 48% at 86% 6%, rgba(142, 22, 36, 0.19) 0%, rgba(92, 16, 26, 0.08) 42%, transparent 74%),
@@ -900,6 +1004,7 @@
       z-index: 31;
       width: 100%;
       height: 100%;
+      contain: layout style paint;
       pointer-events: none;
     }
     @media print { .lights { display: none; } }
@@ -924,6 +1029,7 @@
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
+      animation: blend-drift 16s linear infinite;
     }
     /* A letter lands at once, like a key press; the line then drifts back
        to centre instead of jumping there. */
@@ -936,7 +1042,7 @@
     }
     /* A tile is three buttons wide; -150% moves it exactly one tile. */
     @keyframes button-flow { to { background-position: -150% 50%; } }
-    @media (prefers-reduced-motion: reduce) { :root, .download { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .typed-word, .download { animation: none; } }
     .typed-caret {
       display: inline-block;
       width: 3px;
@@ -965,18 +1071,18 @@
     @keyframes dialog-in { from { opacity: 0; transform: translateY(6px) scale(0.99); } }
 
     /* Tactile press feedback */
-    :is(.download, .ipa-copy, .notes-button, .copy-repo, .dialog-close, .float-mark, .menu-toggle, .help-toggle) {
+    :is(.download, .ipa-copy, .notes-button, .copy-repo, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss) {
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
       cursor: pointer;
       transition: transform 0.12s cubic-bezier(.2, .8, .2, 1), background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
     }
-    :is(.download, .ipa-copy, .notes-button, .copy-repo, .dialog-close, .float-mark, .menu-toggle, .help-toggle):is(.is-pointer-pressed, .is-key-pressed) {
+    :is(.download, .ipa-copy, .notes-button, .copy-repo, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss):is(.is-pointer-pressed, .is-key-pressed) {
       transform: scale(0.96);
       transition-duration: 0.04s;
     }
-    :is(.download, .ipa-copy, .notes-button, .copy-repo, .dialog-close, .float-mark, .menu-toggle, .help-toggle):focus-visible {
+    :is(.download, .ipa-copy, .notes-button, .copy-repo, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss):focus-visible {
       outline: 2px solid var(--focus);
       outline-offset: 2px;
     }
@@ -1055,6 +1161,11 @@
       .copy-repo { height: 28px; padding: 0 10px; font-size: 12.5px; }
       .source-hint { margin-top: 6px; font-size: 12.5px; }
       .site-footer { padding: 6px 0 12px; }
+      .pwa-banner { margin: 16px auto 4px; padding: 8px 9px 8px 10px; gap: 8px; border-radius: 14px; }
+      .pwa-icon { width: 24px; height: 24px; border-radius: 6px; }
+      .pwa-title { font-size: 12.75px; }
+      .pwa-sub { font-size: 11.75px; }
+      .pwa-btn { height: 26px; padding: 0 9px; font-size: 12px; }
       .release-dialog {
         --dialog-height: calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         width: calc(100% - 16px);
@@ -1079,8 +1190,12 @@
       }
       [data-project-card] { animation: none; }
     }
+    @media (display-mode: standalone) {
+      html, body { overscroll-behavior-y: none; }
+      .pwa-banner { display: none; }
+    }
     @media print {
-      .site-top { display: none; }
+      .site-top, .pwa-banner { display: none; }
     }
   </style>
 </head>
@@ -1109,6 +1224,21 @@
 
   <main class="wrap" id="top">
     <h1 class="sr-only">Null’s Apps</h1>
+
+    <aside class="pwa-banner" id="pwa-banner" aria-label="Install web app">
+      <div class="pwa-info">
+        <img class="pwa-icon" src="assets/apple-touch-icon.png" width="28" height="28" alt="">
+        <div class="pwa-copy">
+          <p class="pwa-title">Install Null’s Apps as a web app</p>
+          <p class="pwa-sub" id="pwa-sub">Add to your Home Screen or desktop for instant full-screen access.</p>
+        </div>
+      </div>
+      <div class="pwa-actions">
+        <button class="pwa-btn is-primary" id="pwa-install" type="button" hidden>Install</button>
+        <button class="pwa-btn" id="pwa-how" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp">How to</button>
+        <button class="pwa-dismiss" id="pwa-dismiss" type="button" aria-label="Dismiss install prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+    </aside>
 
     <section class="hero" aria-label="Null’s Apps">
       <h2 class="hero-title">
@@ -1309,6 +1439,37 @@
       </div>
     </dialog>
 
+    <dialog class="release-dialog" id="install-webapp" aria-labelledby="install-webapp-title">
+      <div class="dialog-body">
+        <header class="dialog-head"><div><p class="dialog-kicker">Null’s Apps · Web App</p><h2 id="install-webapp-title" tabindex="-1" autofocus>Install on your device</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close install guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <div class="dialog-content">
+          <p class="dialog-intro">Null’s Apps works like a standalone app—full screen, its own Home Screen icon, and offline access to release info and guides.</p>
+          <section class="pwa-guide-group">
+            <h3>iPhone &amp; iPad (Safari)</h3>
+            <ol class="install-steps">
+              <li><strong>Open the Share menu.</strong><p>Tap the Share button (square with an up arrow) at the bottom of Safari.</p></li>
+              <li><strong>Add to Home Screen.</strong><p>Scroll down, tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</p></li>
+              <li><strong>Launch from your Home Screen.</strong><p>Open the new Null’s Apps icon for full-screen standalone mode.</p></li>
+            </ol>
+          </section>
+          <section class="pwa-guide-group">
+            <h3>Android (Chrome)</h3>
+            <ol class="install-steps">
+              <li><strong>Tap Install or the menu.</strong><p>Tap the <strong>Install</strong> button at the top of this page, or open Chrome’s <strong>⋮</strong> menu and tap <strong>Add to Home screen</strong> / <strong>Install app</strong>.</p></li>
+              <li><strong>Confirm.</strong><p>Tap <strong>Install</strong> to place Null’s Apps on your Home Screen and app drawer.</p></li>
+            </ol>
+          </section>
+          <section class="pwa-guide-group">
+            <h3>Mac &amp; PC (Chrome, Edge or Safari)</h3>
+            <ol class="install-steps">
+              <li><strong>Chrome / Edge:</strong><p>Click the <strong>Install</strong> icon in the right side of the address bar (or the <strong>Install</strong> button at the top of this page) and confirm.</p></li>
+              <li><strong>Safari on Mac:</strong><p>Open <strong>File → Add to Dock…</strong> in the menu bar and click <strong>Add</strong>.</p></li>
+            </ol>
+          </section>
+        </div>
+      </div>
+    </dialog>
+
     <dialog class="release-dialog" id="web-signer" aria-labelledby="web-signer-title">
       <div class="dialog-body">
         <header class="dialog-head"><div><p class="dialog-kicker">Sign on this device · Beta</p><h2 id="web-signer-title">Web signer</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close web signer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
@@ -1325,7 +1486,7 @@
   <script src="release-notes.js?v=2"></script>
   <script>
     (() => {
-      const controls = ".download, .ipa-copy, .notes-button, .copy-repo, .dialog-close, .float-mark, .menu-toggle, .help-toggle";
+      const controls = ".download, .ipa-copy, .notes-button, .copy-repo, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss";
       // Explicit held state also works on touch browsers that omit :active.
       let heldPointer = null;
       const releasePointerPress = () => {
@@ -1579,6 +1740,55 @@
         // The page keeps its last-known direct download links.
         if (feedStatus) feedStatus.textContent = "The source couldn’t be reached, so these are the last builds saved here.";
       });
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("sw.js").catch(() => {});
+        }, { once: true });
+      }
+      const pwaBanner = document.getElementById("pwa-banner");
+      const pwaInstall = document.getElementById("pwa-install");
+      const pwaDismiss = document.getElementById("pwa-dismiss");
+      const pwaSub = document.getElementById("pwa-sub");
+      if (pwaBanner) {
+        const isStandalone = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        let dismissed = false;
+        try { dismissed = localStorage.getItem("nullsapps-pwa-dismissed") === "1"; } catch (_) {}
+        if (isStandalone || dismissed) {
+          pwaBanner.hidden = true;
+        } else {
+          const ua = navigator.userAgent || "";
+          const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+          if (isIOS && pwaSub) pwaSub.textContent = "In Safari, tap Share → Add to Home Screen for full-screen access.";
+          let deferredPrompt = null;
+          window.addEventListener("beforeinstallprompt", event => {
+            event.preventDefault();
+            deferredPrompt = event;
+            if (pwaInstall) pwaInstall.hidden = false;
+            if (pwaSub) pwaSub.textContent = "One tap to install for full-screen access, even offline.";
+          });
+          pwaInstall?.addEventListener("click", async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            try {
+              const choice = await deferredPrompt.userChoice;
+              if (choice?.outcome === "accepted") {
+                pwaBanner.hidden = true;
+                announceAction("Installing Null’s Apps…");
+              }
+            } catch (_) {}
+            deferredPrompt = null;
+            pwaInstall.hidden = true;
+          });
+          window.addEventListener("appinstalled", () => {
+            pwaBanner.hidden = true;
+            announceAction("Null’s Apps installed");
+          });
+          pwaDismiss?.addEventListener("click", () => {
+            pwaBanner.hidden = true;
+            try { localStorage.setItem("nullsapps-pwa-dismissed", "1"); } catch (_) {}
+          });
+        }
+      }
     })();
   </script>
   <script>
@@ -1662,7 +1872,8 @@
       if (!field || !canvas || !ctx) return;
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const STEP = 3;
-      const ground = { h: new Float32Array(0), max: 26 };
+      const ground = { h: new Float32Array(0), max: 26, dirty: true, cv: document.createElement("canvas"), cx: null, ch: 0 };
+      ground.cx = ground.cv.getContext("2d");
       // Each card's cap is drawn on a small canvas inside the card, so it
       // scrolls with the card instead of trailing it by a frame.
       const ledges = [...document.querySelectorAll(".app")].map((el, n) => {
@@ -1673,7 +1884,7 @@
         return { el, cv, cx: cv.getContext("2d"), seed: 3 + n * 2.3, h: new Float32Array(0), max: 10, r: 20, w: 0, pad: 0, dpr: 0, rect: null, dirty: true };
       });
       const flakes = [];
-      let width = 0, height = 0, dpr = 1, rafId = 0, last = 0;
+      let width = 0, height = 0, dpr = 1, rafId = 0, last = 0, layoutDirty = true, rectsDirty = true;
 
       const sprite = document.createElement("canvas");
       sprite.width = sprite.height = 24;
@@ -1731,6 +1942,8 @@
       }
 
       function measure() {
+        layoutDirty = false;
+        rectsDirty = false;
         const w = field.clientWidth, h = field.clientHeight;
         const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
         if (w !== width || h !== height || nextDpr !== dpr) {
@@ -1741,8 +1954,13 @@
           canvas.height = Math.max(1, Math.round(h * dpr));
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ground.max = w < 600 ? 18 : 26;
+          ground.ch = ground.max + 12;
+          ground.cv.width = Math.max(1, Math.round(w * dpr));
+          ground.cv.height = Math.max(1, Math.round(ground.ch * dpr));
+          ground.cx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ground.h = fit(ground.h, Math.ceil(w / STEP) + 1, 0.4, groundCap);
-          const want = Math.round(Math.min(170, Math.max(45, (w * h) / 9000)));
+          ground.dirty = true;
+          const want = Math.round(Math.min(140, Math.max(40, (w * h) / 10500)));
           while (flakes.length < want) flakes.push(spawn({}, true));
           flakes.length = want;
         }
@@ -1766,6 +1984,10 @@
             l.dirty = true;
           }
         }
+      }
+      function syncRects() {
+        rectsDirty = false;
+        for (const l of ledges) l.rect = l.el.getBoundingClientRect();
       }
 
       function deposit(arr, i, area, capAt) {
@@ -1822,13 +2044,14 @@
             const i = Math.round(x / STEP);
             if (f.y + f.r >= height - ground.h[i]) {
               deposit(ground.h, i, f.r * f.r * 12, groundCap);
+              ground.dirty = true;
               spawn(f, false);
             }
           } else if (f.y > height + 10) {
             spawn(f, false);
           }
         }
-        settle(ground.h, groundCap);
+        if (settle(ground.h, groundCap)) ground.dirty = true;
         for (const l of ledges) if (settle(l.h, j => ledgeCap(l, j))) l.dirty = true;
       }
 
@@ -1881,8 +2104,13 @@
           l.cx.clearRect(0, 0, l.w, l.pad + l.r + 2);
           drawPile(l.cx, l.h.length, i => Math.min(i * STEP, l.w), i => top + 0.5 + cornerDrop(l, i) - l.h[i], i => top + 1 + cornerDrop(l, i), top - l.max, top);
         }
-        const h = ground.h;
-        drawPile(ctx, h.length, i => i * STEP, i => height - h[i], () => height + 1, height - ground.max - 4, height);
+        if (ground.dirty) {
+          ground.dirty = false;
+          const h = ground.h, ch = ground.ch;
+          ground.cx.clearRect(0, 0, width, ch);
+          drawPile(ground.cx, h.length, i => i * STEP, i => ch - h[i], () => ch + 1, ch - ground.max - 4, ch);
+        }
+        ctx.drawImage(ground.cv, 0, height - ground.ch, width, ground.ch);
       }
 
       if (still) {
@@ -1895,12 +2123,20 @@
         return;
       }
 
+      addEventListener("resize", () => { layoutDirty = true; rectsDirty = true; }, { passive: true });
+      addEventListener("scroll", () => { rectsDirty = true; }, { passive: true });
+      if (typeof ResizeObserver === "function") {
+        const ro = new ResizeObserver(() => { layoutDirty = true; rectsDirty = true; });
+        for (const l of ledges) ro.observe(l.el);
+      }
+
       function frame(now) {
         rafId = 0;
         if (document.hidden) return;
         const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
         last = now;
-        measure();
+        if (layoutDirty) measure();
+        else if (rectsDirty) syncRects();
         update(dt, now);
         draw(true);
         rafId = requestAnimationFrame(frame);
@@ -1936,7 +2172,7 @@
       const base = document.createElement("canvas");
       const bctx = base.getContext("2d");
       let width = 0, height = 0, dpr = 1, scale = 1, top = 0, rafId = 0, lastDraw = 0;
-      let bulbs = [], lit = [], unlit = [], glows = [];
+      let bulbs = [], twinklers = [], lit = [], unlit = [], glows = [];
 
       const rnd = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
       const tint = (c, f) => c.map(v => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)));
@@ -2070,9 +2306,19 @@
           }
         }
         const s = scale;
+        twinklers = [];
+        // Pre-bake all steady-lit bulbs directly onto base; only the few
+        // twinkling bulbs need to be composited each animation tick.
+        bctx.globalCompositeOperation = "lighter";
+        for (const b of bulbs) {
+          if (!still && b.twinkle) { twinklers.push(b); continue; }
+          bctx.setTransform(dpr * b.cos, dpr * b.sin, -dpr * b.sin, dpr * b.cos, dpr * b.x, dpr * b.y);
+          bctx.drawImage(glows[b.ci], -GLOW * s, (17 - GLOW) * s, GLOW * 2 * s, GLOW * 2 * s);
+        }
+        bctx.globalCompositeOperation = "source-over";
         for (const b of bulbs) {
           bctx.setTransform(dpr * b.cos, dpr * b.sin, -dpr * b.sin, dpr * b.cos, dpr * b.x, dpr * b.y);
-          bctx.drawImage(unlit[b.ci], -8 * s, 0, 16 * s, 30 * s);
+          bctx.drawImage((!still && b.twinkle) ? unlit[b.ci] : lit[b.ci], -8 * s, 0, 16 * s, 30 * s);
         }
         bctx.setTransform(1, 0, 0, 1, 0, 0);
       }
@@ -2089,9 +2335,10 @@
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(base, 0, 0);
+        if (!twinklers.length) return;
         ctx.globalCompositeOperation = "lighter";
-        for (const b of bulbs) {
-          const v = still ? 1 : brightness(b, secs);
+        for (const b of twinklers) {
+          const v = brightness(b, secs);
           b.v = v;
           if (v < 0.02) continue;
           ctx.setTransform(dpr * b.cos, dpr * b.sin, -dpr * b.sin, dpr * b.cos, dpr * b.x, dpr * b.y);
@@ -2099,7 +2346,7 @@
           ctx.drawImage(glows[b.ci], -GLOW * s, (17 - GLOW) * s, GLOW * 2 * s, GLOW * 2 * s);
         }
         ctx.globalCompositeOperation = "source-over";
-        for (const b of bulbs) {
+        for (const b of twinklers) {
           if (b.v < 0.02) continue;
           ctx.setTransform(dpr * b.cos, dpr * b.sin, -dpr * b.sin, dpr * b.cos, dpr * b.x, dpr * b.y);
           ctx.globalAlpha = b.v;

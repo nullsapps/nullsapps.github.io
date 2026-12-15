@@ -1,0 +1,24 @@
+{
+  "name": "Null’s Apps",
+  "short_name": "Null’s Apps",
+  "description": "Lineup and NullSign for iPhone and Apple TV: latest builds, release notes, and direct IPA downloads.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060d0b",
+  "theme_color": "#060d0b",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
