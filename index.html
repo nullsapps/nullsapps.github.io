@@ -980,6 +980,95 @@
     }
     @media (max-width: 600px) { .trees { height: 165px; } }
     @media print { .trees { display: none; } }
+
+    /* Santa's sleigh: swoops horizontally downward from upper-left, flares
+       level to land on the bottom snowbank, pauses with blinking red noses,
+       then takes off upward toward the top-right sky in a smooth cycle */
+    .santa-flight {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 25;
+      width: clamp(210px, 24vw, 300px);
+      aspect-ratio: 580 / 222;
+      pointer-events: none;
+      opacity: 0;
+      transform-origin: 50% 60%;
+      will-change: transform, opacity;
+    }
+    body:has(dialog[open]) .santa-flight { opacity: 0 !important; }
+    .santa-rig {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .santa-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: brightness(1.08) contrast(1.04) drop-shadow(0 0 12px rgba(255, 224, 150, 0.24)) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.6));
+    }
+    .santa-trail,
+    .santa-sparks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+    .santa-flight.is-landed .santa-trail,
+    .santa-flight.is-landed .santa-sparks { opacity: 0; }
+    .santa-trail {
+      left: auto;
+      right: 84%;
+      top: 44%;
+      bottom: auto;
+      width: 74%;
+      height: 46%;
+      background:
+        radial-gradient(ellipse 95% 42% at 96% 52%, rgba(255, 220, 128, 0.4) 0%, rgba(255, 198, 92, 0.16) 44%, transparent 78%),
+        radial-gradient(ellipse 85% 24% at 92% 74%, rgba(255, 232, 168, 0.28) 0%, transparent 72%);
+      filter: blur(2px);
+    }
+    .santa-spark {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: #fff4cc;
+      box-shadow: 0 0 6px 1.5px rgba(255, 212, 102, 0.85);
+      animation: spark-drift var(--d, 1.25s) ease-out var(--delay, 0s) infinite;
+    }
+    .deer-nose {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, #fff 0%, #ff5252 38%, #e60023 74%, transparent 100%);
+      box-shadow: 0 0 8px 3px rgba(255, 36, 48, 0.95), 0 0 18px 6px rgba(255, 22, 36, 0.55);
+      animation: nose-blink var(--bd, 1.05s) ease-in-out var(--bo, 0s) infinite;
+    }
+    .deer-nose.is-lead {
+      width: 9px;
+      height: 9px;
+      box-shadow: 0 0 11px 4px rgba(255, 32, 46, 0.98), 0 0 24px 8px rgba(255, 22, 36, 0.62);
+    }
+    @keyframes nose-blink {
+      0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1.16); }
+      45%, 65% { opacity: 0.16; transform: translate(-50%, -50%) scale(0.7); }
+    }
+    @keyframes spark-drift {
+      0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.4); }
+      20% { opacity: 1; transform: translate3d(-12px, -3px, 0) scale(1); }
+      100% { opacity: 0; transform: translate3d(-68px, var(--sy, -10px), 0) scale(0.15); }
+    }
+    @media (max-width: 600px) {
+      .santa-flight { width: 185px; }
+      .deer-nose { width: 5.5px; height: 5.5px; }
+      .deer-nose.is-lead { width: 7px; height: 7px; }
+    }
+    @media (prefers-reduced-motion: reduce), print { .santa-flight { display: none; } }
     main.wrap, .site-footer { position: relative; z-index: 1; }
 
     /* Winter: snow falls behind the page, settles on the cards and drifts
@@ -1391,6 +1480,24 @@
     <canvas class="snowfall"></canvas>
   </div>
   <canvas class="lights" aria-hidden="true"></canvas>
+  <div class="santa-flight" id="santa-flight" aria-hidden="true">
+    <div class="santa-rig">
+      <span class="santa-trail"></span>
+      <span class="santa-sparks">
+        <span class="santa-spark" style="left: 10%; top: 76%; --sy: -12px; --d: 1.15s; --delay: 0s;"></span>
+        <span class="santa-spark" style="left: 6%; top: 64%; --sy: 8px; --d: 1.35s; --delay: -0.3s;"></span>
+        <span class="santa-spark" style="left: 14%; top: 82%; --sy: -6px; --d: 1.05s; --delay: -0.6s;"></span>
+        <span class="santa-spark" style="left: 4%; top: 72%; --sy: 14px; --d: 1.45s; --delay: -0.9s;"></span>
+        <span class="santa-spark" style="left: 18%; top: 86%; --sy: -14px; --d: 1.25s; --delay: -0.45s;"></span>
+        <span class="santa-spark" style="left: 9%; top: 56%; --sy: -8px; --d: 1.2s; --delay: -0.75s;"></span>
+      </span>
+      <img class="santa-img" src="assets/santa-sleigh.png" width="580" height="222" alt="">
+      <span class="deer-nose" style="left: 63.7%; top: 41.5%; --bd: 1.15s; --bo: -0.25s;"></span>
+      <span class="deer-nose" style="left: 71.1%; top: 36.2%; --bd: 1.05s; --bo: -0.7s;"></span>
+      <span class="deer-nose" style="left: 91.0%; top: 32.8%; --bd: 1.2s; --bo: -0.45s;"></span>
+      <span class="deer-nose is-lead" style="left: 98.4%; top: 27.6%; --bd: 0.9s; --bo: 0s;"></span>
+    </div>
+  </div>
 
   <main class="wrap" id="top">
     <h1 class="sr-only">Null’s Apps</h1>
@@ -2473,16 +2580,20 @@
         const topPts = [];
         for (let i = 0; i < nTop; i++) topPts.push({ x: ((i + 0.5) * width) / nTop, y: top, a: (rnd(i, 1) - 0.5) * 0.26 });
         runs.push({ from: { x: -6, y: top }, to: { x: width + 6, y: top }, pts: topPts, nx: 0, ny: 1 });
-        // Down each side, from the corners.
-        const y0 = top + 22 * scale, y1 = height - 6;
-        const nSide = Math.max(2, Math.round((y1 - y0) / (62 * scale)));
+        // A short cascade of 2-3 bulbs hanging off each top corner, like house eaves.
+        const nSide = width < 600 ? 2 : 3;
+        const drop = 48 * scale;
         for (const side of [-1, 1]) {
-          const x = side < 0 ? 3 * scale : width - 3 * scale;
+          const x = side < 0 ? 4 * scale : width - 4 * scale;
           const pts = [];
           for (let i = 0; i < nSide; i++) {
-            pts.push({ x, y: y0 + ((i + 0.5) * (y1 - y0)) / nSide, a: side * 0.9 + (rnd(i, side + 4) - 0.5) * 0.3 });
+            pts.push({
+              x: x - side * (i * 2 * scale),
+              y: top + (i + 0.72) * drop,
+              a: side * (0.42 - i * 0.1) + (rnd(i, side + 4) - 0.5) * 0.18,
+            });
           }
-          runs.push({ from: { x, y: top }, to: { x, y: height + 6 }, pts, nx: -side, ny: 0 });
+          runs.push({ from: { x: side < 0 ? 0 : width, y: top }, to: pts[pts.length - 1], pts, nx: -side * 0.35, ny: 0.2 });
         }
         bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         bctx.clearRect(0, 0, width, height);
@@ -2910,6 +3021,118 @@
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden && !rafId) rafId = requestAnimationFrame(frame);
       });
+      rafId = requestAnimationFrame(frame);
+    })();
+  </script>
+  <script>
+    // Santa's sleigh flight controller: swoops horizontally downward from upper-left,
+    // flares smoothly to land on the bottom snowbank, rests ~2.8s, then pitches up
+    // and takes off toward the top-right sky before cycling again.
+    (() => {
+      const el = document.getElementById("santa-flight");
+      if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const DESCENT = 7.4, LANDED = 2.8, TAKEOFF = 7.4, REST = 3.8;
+      const CYCLE = DESCENT + LANDED + TAKEOFF + REST;
+      const easeInOut = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+      const quadOut = t => 1 - (1 - t) * (1 - t);
+      const quadIn = t => t * t;
+      const qBez = (p0, p1, p2, t) => { const u = 1 - t; return u * u * p0 + 2 * u * t * p1 + t * t * p2; };
+      const qTan = (p0, p1, p2, t) => 2 * (1 - t) * (p1 - p0) + 2 * t * (p2 - p1);
+
+      let vw = 0, vh = 0, sw = 260, sh = 100;
+      let startAt = null, rafId = 0, pausedAt = 0;
+
+      function measure() {
+        vw = window.innerWidth;
+        vh = window.innerHeight;
+        sw = el.offsetWidth || 260;
+        sh = el.offsetHeight || Math.round(sw * 222 / 580);
+      }
+
+      function paintAt(t) {
+        const landX = vw * 0.5 - sw * 0.5;
+        const landY = vh - sh - (vw < 600 ? 4 : 8);
+        const startX = -sw - 40, startY = vh * 0.08;
+        const endX = vw + 60, endY = vh * 0.04;
+
+        let x, y, deg, op = 0.98, landed = false;
+
+        if (t < DESCENT) {
+          // Horizontal downward glide flaring smoothly onto the bottom snowbank
+          const lt = t / DESCENT;
+          const u = lt * 0.45 + quadOut(lt) * 0.55;
+          const cx = vw * 0.28, cy = vh * 0.44;
+          x = qBez(startX, cx, landX, u);
+          y = qBez(startY, cy, landY, u);
+          const dx = qTan(startX, cx, landX, u);
+          const dy = qTan(startY, cy, landY, u);
+          const naturalDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+          // Smoothly flare completely level in the final 24% before touchdown
+          const flare = u > 0.76 ? 1 - easeInOut((u - 0.76) / 0.24) : 1;
+          const bob = Math.sin(t * 4.4) * 3.0 * flare;
+          y += bob;
+          deg = Math.max(-5, Math.min(20, naturalDeg * 0.52)) * flare;
+          op = t < 0.35 ? (t / 0.35) * 0.98 : 0.98;
+        } else if (t < DESCENT + LANDED) {
+          // Resting snugly level on the bottom snowbank
+          x = landX;
+          y = landY + Math.sin((t - DESCENT) * 2.2) * 0.9;
+          deg = 0;
+          landed = true;
+        } else if (t < DESCENT + LANDED + TAKEOFF) {
+          // Pitches up and launches diagonally upward to the top-right sky
+          const lt = (t - DESCENT - LANDED) / TAKEOFF;
+          const u = lt * 0.45 + quadIn(lt) * 0.55;
+          const cx = vw * 0.72, cy = vh * 0.46;
+          x = qBez(landX, cx, endX, u);
+          y = qBez(landY, cy, endY, u);
+          const dx = qTan(landX, cx, endX, u);
+          const dy = qTan(landY, cy, endY, u);
+          const naturalDeg = Math.atan2(dy, dx) * (180 / Math.PI);
+          const lift = lt < 0.16 ? quadOut(lt / 0.16) : 1;
+          const bob = Math.sin(t * 4.8) * 3.0 * lift;
+          y += bob;
+          deg = Math.max(-22, Math.min(4, naturalDeg * 0.56)) * lift;
+          op = lt > 0.92 ? ((1 - lt) / 0.08) * 0.98 : 0.98;
+        } else {
+          // Brief rest off-screen before gliding back in from upper-left
+          x = startX;
+          y = startY;
+          deg = 12;
+          op = 0;
+        }
+
+        el.classList.toggle("is-landed", landed);
+        el.style.opacity = op.toFixed(3);
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${deg.toFixed(2)}deg)`;
+      }
+
+      function frame(now) {
+        rafId = 0;
+        if (document.hidden) return;
+        if (startAt === null) startAt = now + 500;
+        const raw = (now - startAt) / 1000;
+        if (raw < 0) {
+          el.style.opacity = "0";
+        } else {
+          paintAt(raw % CYCLE);
+        }
+        rafId = requestAnimationFrame(frame);
+      }
+
+      addEventListener("resize", measure, { passive: true });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          pausedAt = performance.now();
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        } else {
+          if (pausedAt && startAt !== null) startAt += performance.now() - pausedAt;
+          pausedAt = 0;
+          if (!rafId) rafId = requestAnimationFrame(frame);
+        }
+      });
+      measure();
       rafId = requestAnimationFrame(frame);
     })();
   </script>
