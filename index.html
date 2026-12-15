@@ -720,6 +720,7 @@
     }
     .install-steps li::marker { color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
     .install-steps strong { display: block; margin-bottom: 2px; color: var(--text); font-weight: 600; }
+    .install-steps p strong { display: inline; margin: 0; }
     .install-steps p { margin: 0; }
     .guide-note {
       margin: 14px 0 0;
@@ -790,109 +791,80 @@
       text-align: center;
     }
 
-    /* Installable web-app prompt at the top of the page */
+    /* Compact install web-app pill at the top of the page */
     .pwa-banner {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      width: 100%;
-      max-width: 640px;
-      margin: 12px auto 8px;
-      padding: 8px 10px 8px 12px;
+      gap: 2px;
+      margin: 12px auto 6px;
+      padding: 3px 4px 3px 3px;
       border: 1px solid var(--line-strong);
-      border-radius: 16px;
+      border-radius: 999px;
       background: linear-gradient(180deg, rgba(13, 28, 23, 0.72) 0%, rgba(8, 17, 14, 0.78) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 20px rgba(0, 0, 0, 0.28);
     }
     .pwa-banner[hidden] { display: none; }
-    .pwa-banner:not([hidden]) + .hero { margin-top: clamp(8px, 2vw, 16px); margin-bottom: clamp(18px, 3vw, 26px); }
-    .pwa-info {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      flex: 1 1 auto;
-    }
-    .pwa-icon {
-      display: block;
-      flex: 0 0 auto;
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-    }
-    .pwa-copy { min-width: 0; }
-    .pwa-title {
-      margin: 0;
-      color: var(--text);
-      font-size: 13.5px;
-      font-weight: 600;
-      line-height: 1.3;
-    }
-    .pwa-sub {
-      margin: 1px 0 0;
-      color: var(--text-2);
-      font-size: 12.5px;
-      line-height: 1.35;
-    }
-    .pwa-actions {
-      display: flex;
-      flex: 0 0 auto;
-      align-items: center;
-      gap: 6px;
-    }
+    .pwa-banner:not([hidden]) + .hero { margin-top: clamp(8px, 2vw, 16px); margin-bottom: clamp(18px, 3vw, 28px); }
     .pwa-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 6px;
       height: 28px;
-      padding: 0 11px;
-      border: 1px solid var(--line-strong);
+      padding: 0 12px;
+      border: 0;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
+      background: transparent;
       color: var(--text);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 550;
       white-space: nowrap;
       cursor: pointer;
     }
+    .pwa-btn svg { width: 13.5px; height: 13.5px; color: #f8c652; }
     .pwa-btn.is-primary {
-      border-color: rgba(255, 224, 228, 0.28);
+      height: 34px;
+      padding: 0 16px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255, 224, 228, 0.28);
       background: linear-gradient(90deg, #b91c34, #dc2638, #e63950);
       color: #fff;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 12px rgba(220, 38, 56, 0.28);
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 14px rgba(220, 38, 56, 0.3);
     }
+    .pwa-btn.is-primary svg { color: #fff; }
     .pwa-btn[hidden] { display: none; }
     .pwa-dismiss {
       display: grid;
       place-items: center;
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       padding: 0;
-      border: 1px solid transparent;
+      border: 0;
       border-radius: 999px;
       background: transparent;
       color: var(--text-3);
       cursor: pointer;
     }
-    .pwa-dismiss svg { width: 13px; height: 13px; }
+    .pwa-dismiss svg { width: 12px; height: 12px; }
     @media (hover: hover) {
-      .pwa-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.24); }
+      .pwa-btn:hover { background: var(--surface-hover); }
       .pwa-btn.is-primary:hover { filter: brightness(1.1); }
       .pwa-dismiss:hover { color: var(--text); background: var(--surface-hover); }
     }
-    .pwa-guide-group { margin-top: 18px; }
-    .pwa-guide-group:first-of-type { margin-top: 14px; }
-    .pwa-guide-group h3 {
-      margin: 0 0 8px;
-      color: var(--text);
-      font-size: 15px;
-      font-weight: 600;
+    .pwa-devices { margin-top: 8px; }
+    .pwa-device {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.025);
+      padding: 0 14px;
     }
-    .pwa-guide-group .install-steps { margin: 0; }
-    .pwa-guide-group .install-steps li { margin-bottom: 8px; }
-    .pwa-guide-group .install-steps li:last-child { margin-bottom: 0; }
+    .pwa-device + .pwa-device { margin-top: 8px; }
+    .pwa-device > .help-toggle { padding: 12px 0; font-size: 14.5px; }
+    .pwa-device .install-steps { margin: 2px 0 14px; }
+    .pwa-device .install-steps li { margin-bottom: 8px; }
+    .pwa-device .install-steps li:last-child { margin-bottom: 0; }
 
     /* Darker Christmas night backdrop: deep evergreen night sky with subtle
        cranberry & warm candlelight glows, distant stars, and dark pine treeline */
@@ -1159,11 +1131,8 @@
       .copy-repo { height: 28px; padding: 0 10px; font-size: 12.5px; }
       .source-hint { margin-top: 6px; font-size: 12.5px; }
       .site-footer { padding: 6px 0 12px; }
-      .pwa-banner { margin: 16px auto 4px; padding: 8px 9px 8px 10px; gap: 8px; border-radius: 14px; }
-      .pwa-icon { width: 24px; height: 24px; border-radius: 6px; }
-      .pwa-title { font-size: 12.75px; }
-      .pwa-sub { font-size: 11.75px; }
-      .pwa-btn { height: 26px; padding: 0 9px; font-size: 12px; }
+      .pwa-banner { margin: 16px auto 4px; }
+      .pwa-btn { height: 26px; padding: 0 10px; font-size: 12.5px; }
       .release-dialog {
         --dialog-height: calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         width: calc(100% - 16px);
@@ -1224,18 +1193,8 @@
     <h1 class="sr-only">Null’s Apps</h1>
 
     <aside class="pwa-banner" id="pwa-banner" aria-label="Install web app">
-      <div class="pwa-info">
-        <img class="pwa-icon" src="assets/apple-touch-icon.png" width="28" height="28" alt="">
-        <div class="pwa-copy">
-          <p class="pwa-title">Install Null’s Apps as a web app</p>
-          <p class="pwa-sub" id="pwa-sub">Add to your Home Screen or desktop for instant full-screen access.</p>
-        </div>
-      </div>
-      <div class="pwa-actions">
-        <button class="pwa-btn is-primary" id="pwa-install" type="button" hidden>Install</button>
-        <button class="pwa-btn" id="pwa-how" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp">How to</button>
-        <button class="pwa-dismiss" id="pwa-dismiss" type="button" aria-label="Dismiss install prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-      </div>
+      <button class="pwa-btn" id="pwa-open" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"/></svg>Install</button>
+      <button class="pwa-dismiss" id="pwa-dismiss" type="button" aria-label="Dismiss install prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </aside>
 
     <section class="hero" aria-label="Null’s Apps">
@@ -1439,31 +1398,32 @@
 
     <dialog class="release-dialog" id="install-webapp" aria-labelledby="install-webapp-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">Null’s Apps · Web App</p><h2 id="install-webapp-title" tabindex="-1" autofocus>Install on your device</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close install guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><div><p class="dialog-kicker">Null’s Apps · Web App</p><h2 id="install-webapp-title" tabindex="-1" autofocus>Install</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close install guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
         <div class="dialog-content">
-          <p class="dialog-intro">Null’s Apps works like a standalone app—full screen, its own Home Screen icon, and offline access to release info and guides.</p>
-          <section class="pwa-guide-group">
-            <h3>iPhone &amp; iPad (Safari)</h3>
-            <ol class="install-steps">
-              <li><strong>Open the Share menu.</strong><p>Tap the Share button (square with an up arrow) at the bottom of Safari.</p></li>
-              <li><strong>Add to Home Screen.</strong><p>Scroll down, tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</p></li>
-              <li><strong>Launch from your Home Screen.</strong><p>Open the new Null’s Apps icon for full-screen standalone mode.</p></li>
-            </ol>
-          </section>
-          <section class="pwa-guide-group">
-            <h3>Android (Chrome)</h3>
-            <ol class="install-steps">
-              <li><strong>Tap Install or the menu.</strong><p>Tap the <strong>Install</strong> button at the top of this page, or open Chrome’s <strong>⋮</strong> menu and tap <strong>Add to Home screen</strong> / <strong>Install app</strong>.</p></li>
-              <li><strong>Confirm.</strong><p>Tap <strong>Install</strong> to place Null’s Apps on your Home Screen and app drawer.</p></li>
-            </ol>
-          </section>
-          <section class="pwa-guide-group">
-            <h3>Mac &amp; PC (Chrome, Edge or Safari)</h3>
-            <ol class="install-steps">
-              <li><strong>Chrome / Edge:</strong><p>Click the <strong>Install</strong> icon in the right side of the address bar (or the <strong>Install</strong> button at the top of this page) and confirm.</p></li>
-              <li><strong>Safari on Mac:</strong><p>Open <strong>File → Add to Dock…</strong> in the menu bar and click <strong>Add</strong>.</p></li>
-            </ol>
-          </section>
+          <button class="pwa-btn is-primary" id="pwa-install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"/></svg>Install now</button>
+          <div class="pwa-devices">
+            <details class="install-trouble pwa-device" name="pwa-device" data-pwa-device="ios">
+              <summary class="help-toggle">iPhone &amp; iPad</summary>
+              <ol class="install-steps">
+                <li><strong>Tap Share in Safari.</strong><p>Tap the Share button (square with an up arrow) at the bottom of Safari.</p></li>
+                <li><strong>Add to Home Screen.</strong><p>Scroll down, tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</p></li>
+              </ol>
+            </details>
+            <details class="install-trouble pwa-device" name="pwa-device" data-pwa-device="android">
+              <summary class="help-toggle">Android</summary>
+              <ol class="install-steps">
+                <li><strong>Open Chrome’s menu.</strong><p>Tap <strong>Install now</strong> above, or tap <strong>⋮</strong> in the top right and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p></li>
+                <li><strong>Confirm.</strong><p>Tap <strong>Install</strong> to add Null’s Apps to your Home Screen.</p></li>
+              </ol>
+            </details>
+            <details class="install-trouble pwa-device" name="pwa-device" data-pwa-device="desktop">
+              <summary class="help-toggle">Mac &amp; PC</summary>
+              <ol class="install-steps">
+                <li><strong>Chrome / Edge:</strong><p>Click <strong>Install now</strong> above or the install icon on the right side of the address bar.</p></li>
+                <li><strong>Safari (Mac):</strong><p>Click <strong>File → Add to Dock…</strong> in the menu bar, then <strong>Add</strong>.</p></li>
+              </ol>
+            </details>
+          </div>
         </div>
       </div>
     </dialog>
@@ -1746,7 +1706,7 @@
       const pwaBanner = document.getElementById("pwa-banner");
       const pwaInstall = document.getElementById("pwa-install");
       const pwaDismiss = document.getElementById("pwa-dismiss");
-      const pwaSub = document.getElementById("pwa-sub");
+      const pwaDialog = document.getElementById("install-webapp");
       if (pwaBanner) {
         const isStandalone = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
         let dismissed = false;
@@ -1754,15 +1714,11 @@
         if (isStandalone || dismissed) {
           pwaBanner.hidden = true;
         } else {
-          const ua = navigator.userAgent || "";
-          const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-          if (isIOS && pwaSub) pwaSub.textContent = "In Safari, tap Share → Add to Home Screen for full-screen access.";
           let deferredPrompt = null;
           window.addEventListener("beforeinstallprompt", event => {
             event.preventDefault();
             deferredPrompt = event;
             if (pwaInstall) pwaInstall.hidden = false;
-            if (pwaSub) pwaSub.textContent = "One tap to install for full-screen access, even offline.";
           });
           pwaInstall?.addEventListener("click", async () => {
             if (!deferredPrompt) return;
@@ -1771,6 +1727,7 @@
               const choice = await deferredPrompt.userChoice;
               if (choice?.outcome === "accepted") {
                 pwaBanner.hidden = true;
+                if (pwaDialog?.open) closeDialog(pwaDialog);
                 announceAction("Installing Null’s Apps…");
               }
             } catch (_) {}
@@ -1779,6 +1736,7 @@
           });
           window.addEventListener("appinstalled", () => {
             pwaBanner.hidden = true;
+            if (pwaDialog?.open) closeDialog(pwaDialog);
             announceAction("Null’s Apps installed");
           });
           pwaDismiss?.addEventListener("click", () => {
