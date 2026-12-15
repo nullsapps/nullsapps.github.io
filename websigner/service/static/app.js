@@ -9,7 +9,7 @@ let previewWorker=null,previewTimer=null,previewEpoch=0;
 let iconLoad=null,iconLoadId=0,previewMetadataCache=new WeakMap();
 let uploadFraction=0;
 const decodedIcons=new Map();
-const PARENT='https://nulldev85.github.io';
+const PARENT='https://nullsapps.github.io';
 if(window.top===window)document.body.classList.add('standalone');
 const status=text=>{$('status').textContent=text;syncActionHints();};
 function syncActionHints(){

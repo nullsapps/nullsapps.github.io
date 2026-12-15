@@ -80,7 +80,7 @@ assert.match(html,/data-open-dialog="appletv-install"/);
 console.log('PASS: only iPhone tutorial embedded; Apple TV guide remains in site menu.');
 childWindow.fire('message',{origin:'https://evil.example',source:childWindow.parent,data:{type:'null-websigner-cancel'}});
 assert.equal(calls.terminate,0);
-childWindow.fire('message',{origin:'https://nulldev85.github.io',source:childWindow.parent,data:{type:'null-websigner-cancel'}});
+childWindow.fire('message',{origin:'https://nullsapps.github.io',source:childWindow.parent,data:{type:'null-websigner-cancel'}});
 assert.deepEqual(calls,{terminate:1,abort:1,revoke:1});
 for(const id of ['ipa','certificate','profile','password'])assert.equal(nodes[id].value,'');
 assert.equal(vm.runInContext('worker===null && upload===null && signed===null && downloadURL===null && job===null',context),true);

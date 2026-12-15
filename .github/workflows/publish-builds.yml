@@ -67,7 +67,7 @@ jobs:
             if ! gh release view "$tag" >/dev/null 2>&1; then
               gh release create "$tag" --target main \
                 --title "Lineup · $(date -u -d "$created" '+%b %-d, %Y') · ${sha:0:7}" \
-                --notes "Official builds of Lineup from commit ${sha:0:7}. What's new: https://nulldev85.github.io/"
+                --notes "Official builds of Lineup from commit ${sha:0:7}. What's new: https://nullsapps.github.io/"
             fi
             gh release upload "$tag" "$dir/$asset#$device $version" --clobber
             echo "Published $device $version as $tag."

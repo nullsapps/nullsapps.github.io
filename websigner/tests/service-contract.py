@@ -42,7 +42,7 @@ async def request(path,method='GET',body=b'',headers=None):
 async def main():
     service.cleanup()
     status,headers,_=await request('/health')
-    assert status==200 and b"frame-ancestors https://nulldev85.github.io" in headers[b'content-security-policy']
+    assert status==200 and b"frame-ancestors https://nullsapps.github.io" in headers[b'content-security-policy']
     assert headers[b'cache-control']==b'no-store'
     for asset in ['preview-worker.js','app-metadata.js','zip-check.js','vendor/fflate-0.8.3.js','app-icons/lineup.png','app-icons/nullsign.png']:
         code,cached,_=await request('/assets/'+asset+'?v=icon-stable-1')

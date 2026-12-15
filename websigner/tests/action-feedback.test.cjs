@@ -97,7 +97,7 @@ vm.runInContext('job.expires=0',context);window.fire('focus');assert.equal(ready
 let prevented=false;nodes.install.fire('click',{preventDefault(){prevented=true;}});
 assert.ok(prevented);assert.equal(ready('prepare'),true);
 console.log('PASS: readiness glow follows real input/sign/upload/server states; busy markers clear on completion/error; no premature install or success claim.');
-window.fire('message',{origin:'https://nulldev85.github.io',source:window.parent,data:{type:'null-websigner-cancel'}});
+window.fire('message',{origin:'https://nullsapps.github.io',source:window.parent,data:{type:'null-websigner-cancel'}});
 assert.equal(nodes['app-preview'].hidden,true);assert.equal(nodes['app-icon'].hidden,true);
 assert.equal(nodes['ipa-name'].textContent,'No IPA selected');
 console.log('PASS: clean picker filenames update/reset; preview gets only IPA, rejects stale responses, survives tutorial/signing and clears on close.');

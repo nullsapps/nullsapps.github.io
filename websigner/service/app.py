@@ -25,7 +25,7 @@ from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Respon
 from starlette.routing import Route
 
 ORIGIN = os.environ.get('PUBLIC_ORIGIN', 'https://signer.mateomedia.link').rstrip('/')
-PARENT = 'https://nulldev85.github.io'
+PARENT = 'https://nullsapps.github.io'
 DATA = Path(os.environ.get('DATA_ROOT', '/data/jobs'))
 STATIC = Path(__file__).parent / 'static'
 TTL = int(os.environ.get('JOB_TTL_SECONDS', '1200'))
