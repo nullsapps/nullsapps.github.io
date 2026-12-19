@@ -15,13 +15,15 @@ import struct
 import time
 from contextlib import asynccontextmanager, suppress
 from urllib.parse import parse_qs, quote, urlsplit
+import urllib.error
+import urllib.request
 import zipfile
 
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import ClientDisconnect
-from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
 ORIGIN = os.environ.get('PUBLIC_ORIGIN', 'https://signer.mateomedia.link').rstrip('/')
@@ -33,6 +35,8 @@ MAX_UPLOAD = 800 * 1024 * 1024
 MAX_DISK = 4 * 1024**3
 MAX_JOBS = 12
 TOKEN = re.compile(r'[a-f0-9]{64}\Z')
+OFFICIAL_IPA = re.compile(r'https://github\.com/nulldev85/AppSource/releases/download/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\.ipa\Z')
+OFFICIAL_REDIRECT_HOST = re.compile(r'(?:github\.com|(?:[a-z0-9-]+\.)*githubusercontent\.com)\Z', re.I)
 RATE_SALT = secrets.token_bytes(32)
 rates = {}
 active_uploads = 0
@@ -304,8 +308,71 @@ async def install(request):
     return HTMLResponse('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/assets/style.css"><title>Install app</title></head><body class="standalone"><main class="install-page"><h1>'+html.escape(record['name'])+'</h1><p>Tap Install on the iPhone you signed this app for.</p><a class="button primary" href="'+html.escape(url,quote=True)+'">Install</a><p class="muted">This link expires after 20 minutes. iOS checks the app and certificate before installing.</p></main></body></html>')
 
 
+class _OfficialRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urlsplit(newurl)
+        if parsed.scheme != 'https' or not parsed.hostname or not OFFICIAL_REDIRECT_HOST.fullmatch(parsed.hostname):
+            raise ValueError('Disallowed redirect host')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _open_official_ipa(url):
+    opener = urllib.request.build_opener(_OfficialRedirect)
+    req = urllib.request.Request(url, headers={'User-Agent': 'NullWebSigner/1.0'})
+    resp = opener.open(req, timeout=25)
+    final_host = urlsplit(resp.geturl()).hostname or ''
+    if not OFFICIAL_REDIRECT_HOST.fullmatch(final_host):
+        resp.close()
+        raise ValueError('Disallowed response host')
+    return resp
+
+
+async def official_ipa(request):
+    if request.headers.get('origin') != ORIGIN:
+        return JSONResponse({'error':'Open the signer on our site before loading an app.'},403)
+    raw = await request.body()
+    if len(raw) > 4096:
+        return JSONResponse({'error':'Invalid app request.'},400)
+    try:
+        payload = json.loads(raw.decode('utf-8'))
+        url = payload.get('url', '') if isinstance(payload, dict) else ''
+    except (UnicodeDecodeError, ValueError):
+        return JSONResponse({'error':'Invalid app request.'},400)
+    if not isinstance(url, str) or not OFFICIAL_IPA.fullmatch(url):
+        return JSONResponse({'error':'Only official Null’s Apps builds can be loaded directly.'},400)
+    try:
+        upstream = await asyncio.to_thread(_open_official_ipa, url)
+    except (urllib.error.URLError, ValueError, OSError):
+        return JSONResponse({'error':'Couldn’t fetch that build right now. Download the IPA from the card instead.'},502)
+    length_header = upstream.headers.get('Content-Length')
+    resp_headers = {}
+    if length_header and length_header.isdigit():
+        length = int(length_header)
+        if not 1 <= length <= MAX_UPLOAD:
+            upstream.close()
+            return JSONResponse({'error':'This build exceeds the size limit.'},413)
+        resp_headers['Content-Length'] = str(length)
+
+    async def stream():
+        total = 0
+        try:
+            while True:
+                chunk = await asyncio.to_thread(upstream.read, 65536)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > MAX_UPLOAD:
+                    break
+                yield chunk
+        finally:
+            upstream.close()
+
+    return StreamingResponse(stream(), media_type='application/octet-stream', headers=resp_headers)
+
+
 app = Starlette(lifespan=lifespan, routes=[
     Route('/',static), Route('/assets/{resource:path}',static), Route('/health',health),
+    Route('/api/official-ipa',official_ipa,methods=['POST']),
     Route('/api/uploads',upload,methods=['POST']),
     Route('/api/uploads/{token}',delete,methods=['DELETE']),
     Route('/manifest/{token}.plist',manifest), Route('/files/{token}.ipa',download), Route('/install/{token}',install),

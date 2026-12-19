@@ -7,13 +7,15 @@ const PREVIEW_ASSET_VERSION='icon-stable-1';
 let worker=null,signed=null,downloadURL=null,upload=null,job=null,timer=null,activePress=null;
 let previewWorker=null,previewTimer=null,previewEpoch=0;
 let iconLoad=null,iconLoadId=0,previewMetadataCache=new WeakMap();
-let uploadFraction=0;
+let uploadFraction=0,preloadedIpa=null,preloadRequest=null;
 const decodedIcons=new Map();
 const PARENT='https://nullsapps.github.io';
 if(window.top===window)document.body.classList.add('standalone');
 const status=text=>{$('status').textContent=text;syncActionHints();};
+const activeIpa=()=>$('ipa').files?.[0]||preloadedIpa;
 function syncActionHints(){
-  const selected=['ipa','certificate','profile'].every(id=>$(id).files?.length>0)&&$('ipa').files[0].size<=MAX_IPA_BYTES;
+  const ipa=activeIpa();
+  const selected=!!ipa&&ipa.size<=MAX_IPA_BYTES&&['certificate','profile'].every(id=>$(id).files?.length>0);
   $('sign').classList.toggle('is-ready',selected&&!$('sign').disabled&&!$('sign-form').hidden);
   $('prepare').classList.toggle('is-ready',!!signed&&!job&&!upload&&!$('prepare').disabled&&!$('result').hidden);
   $('install').classList.toggle('is-ready',!!job&&job.expires*1000>Date.now()&&!$('install').hidden);
@@ -23,7 +25,8 @@ function syncActionHints(){
 function measure(){if(window.parent!==window)window.parent.postMessage({type:'null-websigner-size',height:Math.ceil($('signer').getBoundingClientRect().height+8)},PARENT);}
 new ResizeObserver(measure).observe($('signer'));
 function updateFileNames(){
-  for(const [id,empty] of [['ipa','No IPA selected'],['certificate','No .p12 selected'],['profile','No profile selected']])$(id+'-name').textContent=$(id).files[0]?.name||empty;
+  $('ipa-name').textContent=activeIpa()?.name||'No IPA selected';
+  for(const [id,empty] of [['certificate','No .p12 selected'],['profile','No profile selected']])$(id+'-name').textContent=$(id).files[0]?.name||empty;
 }
 function clearAppPreview(release=true){
   previewEpoch++;iconLoadId++;clearTimeout(previewTimer);
@@ -71,7 +74,7 @@ function ensurePreviewWorker(){
 }
 function warmPreviewWorker(){try{ensurePreviewWorker();}catch{}}
 function previewApp(){
-  clearAppPreview(false);const ipa=$('ipa').files[0];if(!ipa||ipa.size>MAX_IPA_BYTES)return;
+  clearAppPreview(false);const ipa=activeIpa();if(!ipa||ipa.size>MAX_IPA_BYTES)return;
   const epoch=previewEpoch;
   $('app-name').textContent=ipa.name.replace(/\.(ipa|tipa)$/i,'');$('app-preview').hidden=false;
   const render=data=>{
@@ -109,9 +112,9 @@ function showSignerView(view){
   $('signer-tab').setAttribute('aria-pressed',String(!tutorial));$('tutorials-tab').setAttribute('aria-pressed',String(tutorial));
   measure();
 }
-function clearInputs(){fields.forEach(id=>{$(id).value='';});updateFileNames();syncActionHints();}
+function clearInputs(){preloadedIpa=null;fields.forEach(id=>{$(id).value='';});updateFileNames();syncActionHints();}
 function busy(value){fields.forEach(id=>{$(id).disabled=value;});$('sign').disabled=value;$('sign').textContent=value?'Signing…':'Sign IPA';$('cancel').hidden=!value;syncActionHints();}
-function stop(){clearTimeout(timer);worker?.terminate();worker=null;upload?.abort();upload=null;busy(false);$('upload-progress').hidden=true;}
+function stop(){clearTimeout(timer);worker?.terminate();worker=null;upload?.abort();upload=null;preloadRequest?.abort();preloadRequest=null;busy(false);$('upload-progress').hidden=true;}
 function clearJob(){job=null;$('install').hidden=true;$('hosted-actions').hidden=true;$('prepare').hidden=false;$('prepare').disabled=false;$('prepare').textContent='Prepare install';}
 function updateUploadProgress(fraction,reset=false){
   const progress=$('upload-progress');
@@ -123,10 +126,37 @@ function updateUploadProgress(fraction,reset=false){
   return percent;
 }
 function reset(){stop();clearInputs();clearAppPreview();signed=null;if(downloadURL)URL.revokeObjectURL(downloadURL);downloadURL=null;clearJob();$('result').hidden=true;$('sign-form').hidden=false;status('');showSignerView('signer');}
+function preloadOfficialIpa(url,label,filename){
+  if(typeof url!=='string'||!/^https:\/\/github\.com\/nulldev85\/AppSource\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.ipa$/.test(url))return;
+  reset();
+  const displayLabel=typeof label==='string'&&label.trim()?label.trim().slice(0,80):'app';
+  const safeName=(typeof filename==='string'&&/^[A-Za-z0-9._-]+\.ipa$/i.test(filename))?filename:'App.ipa';
+  status('Loading '+displayLabel+'…');
+  const xhr=new XMLHttpRequest();preloadRequest=xhr;
+  xhr.open('POST','/api/official-ipa');xhr.setRequestHeader('Content-Type','application/json');xhr.responseType='blob';xhr.timeout=120000;
+  let lastPercent=-1;
+  xhr.onprogress=event=>{if(preloadRequest===xhr&&event.lengthComputable&&event.total>0){const p=Math.min(99,Math.floor((event.loaded/event.total)*100));if(p!==lastPercent){lastPercent=p;status('Loading '+displayLabel+'… '+p+'%');}}};
+  const fail=()=>{if(preloadRequest!==xhr)return;preloadRequest=null;status('Couldn’t auto-load '+displayLabel+'. Download the IPA from the card and choose it above.');};
+  xhr.onerror=fail;xhr.ontimeout=fail;xhr.onabort=()=>{if(preloadRequest===xhr)preloadRequest=null;};
+  xhr.onload=()=>{
+    if(preloadRequest!==xhr)return;preloadRequest=null;
+    if(xhr.status!==200||!xhr.response||!xhr.response.size){fail();return;}
+    const file=typeof File==='function'?new File([xhr.response],safeName,{type:'application/octet-stream'}):Object.assign(xhr.response,{name:safeName});
+    preloadedIpa=file;
+    try{if(typeof DataTransfer==='function'){const dt=new DataTransfer();dt.items.add(file);$('ipa').files=dt.files;}}catch{}
+    updateFileNames();previewApp();syncActionHints();
+    status(displayLabel+' loaded. Choose your .p12 certificate and profile to sign.');
+  };
+  xhr.send(JSON.stringify({url}));
+}
 window.addEventListener('pagehide',()=>{stop();clearInputs();clearAppPreview();if(downloadURL)URL.revokeObjectURL(downloadURL);});
-window.addEventListener('message',event=>{if(event.origin===PARENT&&event.source===window.parent&&event.data?.type==='null-websigner-cancel')reset();});
+window.addEventListener('message',event=>{
+  if(event.origin!==PARENT||event.source!==window.parent)return;
+  if(event.data?.type==='null-websigner-cancel')reset();
+  else if(event.data?.type==='null-websigner-load-ipa')preloadOfficialIpa(event.data.url,event.data.label,event.data.filename);
+});
 document.querySelectorAll('[data-signer-view]').forEach(button=>button.addEventListener('click',()=>showSignerView(button.dataset.signerView)));
-fields.forEach(id=>{for(const type of ['input','change'])$(id).addEventListener(type,()=>{updateFileNames();syncActionHints();});});
+fields.forEach(id=>{for(const type of ['input','change'])$(id).addEventListener(type,()=>{if(id==='ipa'){preloadRequest?.abort();preloadRequest=null;if($('ipa').files?.length)preloadedIpa=null;}updateFileNames();syncActionHints();});});
 $('ipa').addEventListener('change',previewApp);
 $('ipa').addEventListener('pointerdown',warmPreviewWorker,{passive:true});
 $('ipa').addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')warmPreviewWorker();});
@@ -137,7 +167,7 @@ $('cancel').addEventListener('click',()=>{stop();clearInputs();clearAppPreview()
 $('again').addEventListener('click',reset);
 $('sign-form').addEventListener('submit',event=>{
   event.preventDefault();if(worker)return;
-  const ipa=$('ipa').files[0],certificate=$('certificate').files[0],profile=$('profile').files[0],password=$('password').value;
+  const ipa=activeIpa(),certificate=$('certificate').files[0],profile=$('profile').files[0],password=$('password').value;
   if(!ipa||!certificate||!profile){status('Choose an IPA, certificate and provisioning profile.');return;}
   if(ipa.size>MAX_IPA_BYTES){status('Choose an IPA no larger than 512 MB.');return;}
   busy(true);clearJob();$('result').hidden=true;
