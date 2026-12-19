@@ -703,180 +703,13 @@
       background: rgba(0, 0, 0, 0.18);
     }
     .release-dialog.quick-bubble {
-      --dialog-height: min(600px, calc(80dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-      width: min(472px, calc(100% - 32px));
+      --dialog-height: min(540px, calc(74dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+      width: min(440px, calc(100% - 32px));
       margin: auto;
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 26px;
       background: linear-gradient(180deg, rgba(15, 31, 26, 0.95) 0%, rgba(9, 19, 16, 0.97) 100%);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 64px rgba(0, 0, 0, 0.62);
-    }
-    /* Interactive device preview inside Features bubbles */
-    .preview-stage {
-      margin-bottom: 14px;
-      padding: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 18px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(0, 0, 0, 0.22) 100%);
-    }
-    .preview-tabs {
-      display: flex;
-      gap: 4px;
-      padding: 3px;
-      margin-bottom: 11px;
-      border-radius: 999px;
-      background: rgba(0, 0, 0, 0.32);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .preview-tab {
-      flex: 1 1 0;
-      height: 27px;
-      padding: 0 8px;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--text-2);
-      font-size: 12px;
-      font-weight: 550;
-      cursor: pointer;
-    }
-    .preview-tab[aria-selected="true"] {
-      background: rgba(255, 255, 255, 0.13);
-      color: var(--text);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    }
-    .preview-frame {
-      position: relative;
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      border-radius: 16px;
-      background: #0b0d12;
-      padding: 10px 12px 11px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 26px rgba(0, 0, 0, 0.45);
-      overflow: hidden;
-    }
-    .preview-status {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 9px;
-      font-size: 10.5px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.62);
-    }
-    .preview-notch {
-      width: 44px;
-      height: 10px;
-      border-radius: 999px;
-      background: #000;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .preview-panel[hidden] { display: none; }
-    .pv-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      font-size: 12px;
-    }
-    .pv-row + .pv-row { margin-top: 6px; }
-    .pv-live {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 6px;
-      border-radius: 999px;
-      background: rgba(239, 68, 68, 0.2);
-      color: #fca5a5;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-    }
-    .pv-live::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #ef4444; }
-    .pv-score { font-weight: 700; font-variant-numeric: tabular-nums; color: #fff; }
-    .pv-sub { color: var(--text-3); font-size: 11px; }
-    .pv-epg {
-      display: grid;
-      grid-template-columns: 56px 1fr 1fr;
-      gap: 5px;
-      position: relative;
-    }
-    .pv-epg-ch {
-      padding: 7px 6px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.07);
-      font-size: 10.5px;
-      font-weight: 700;
-      text-align: center;
-      color: var(--text);
-    }
-    .pv-epg-cell {
-      padding: 7px 8px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      font-size: 11px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .pv-epg-cell.is-now {
-      background: rgba(230, 57, 80, 0.18);
-      border-color: rgba(230, 57, 80, 0.42);
-      color: #fff;
-      font-weight: 600;
-    }
-    .pv-hero-card {
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, rgba(230, 57, 80, 0.24) 0%, rgba(17, 24, 39, 0.92) 68%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    .pv-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-    .pv-badge {
-      padding: 2px 6px;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.1);
-      color: #e4e4e7;
-      font-size: 10px;
-      font-weight: 600;
-    }
-    .pv-bar {
-      height: 5px;
-      margin-top: 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
-      overflow: hidden;
-    }
-    .pv-bar > span {
-      display: block;
-      height: 100%;
-      border-radius: inherit;
-      background: linear-gradient(90deg, #148bf4, #38bdf8);
-    }
-    .pv-bar.is-red > span { background: linear-gradient(90deg, #e63950, #fb7185); }
-    .pv-pill {
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(20, 139, 244, 0.22);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #bae6fd;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .pv-pill.is-ok {
-      background: rgba(52, 211, 153, 0.18);
-      border-color: rgba(52, 211, 153, 0.36);
-      color: #6ee7b7;
-    }
-    .pv-mini-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      flex: 0 0 auto;
     }
     .release-dialog.quick-bubble[open] {
       animation: bubble-pop 0.24s cubic-bezier(.22, 1.15, .36, 1);
@@ -1600,18 +1433,18 @@
     @keyframes dialog-in { from { opacity: 0; transform: translateY(6px) scale(0.99); } }
 
     /* Tactile press feedback */
-    :is(.download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .preview-tab, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss) {
+    :is(.download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss) {
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
       cursor: pointer;
       transition: transform 0.12s cubic-bezier(.2, .8, .2, 1), background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
     }
-    :is(.download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .preview-tab, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss):is(.is-pointer-pressed, .is-key-pressed) {
+    :is(.download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss):is(.is-pointer-pressed, .is-key-pressed) {
       transform: scale(0.96);
       transition-duration: 0.04s;
     }
-    :is(.download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .preview-tab, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss):focus-visible {
+    :is(.download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss):focus-visible {
       outline: 2px solid var(--focus);
       outline-offset: 2px;
     }
@@ -1930,34 +1763,6 @@
       <div class="dialog-body">
         <header class="dialog-head"><div class="bubble-title"><img class="bubble-icon" src="assets/lineup-icon.png" width="32" height="32" alt=""><div><p class="dialog-kicker">Lineup · what it does</p><h2 id="lineup-features-title" tabindex="-1" autofocus>Features</h2></div></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
         <div class="dialog-content">
-        <div class="preview-stage" data-preview-group="lineup" aria-label="Lineup screen preview">
-          <div class="preview-tabs" role="tablist">
-            <button class="preview-tab" type="button" role="tab" aria-selected="true" data-preview-tab="sports">Sports</button>
-            <button class="preview-tab" type="button" role="tab" aria-selected="false" data-preview-tab="guide">TV Guide</button>
-            <button class="preview-tab" type="button" role="tab" aria-selected="false" data-preview-tab="library">Library</button>
-          </div>
-          <div class="preview-frame">
-            <div class="preview-status"><span>9:41</span><span class="preview-notch" aria-hidden="true"></span><span>5G</span></div>
-            <div class="preview-panel" data-preview-panel="sports">
-              <div class="pv-row"><div><strong>KC @ BUF</strong><div class="pv-sub">Q3 · 6:14 · CBS / Multiview</div></div><div style="text-align:right"><span class="pv-live">LIVE</span><div class="pv-score">24 – 21</div></div></div>
-              <div class="pv-row"><div><strong>LAL @ BOS</strong><div class="pv-sub">Q4 · 2:08 · ESPN · Auto Sync</div></div><div style="text-align:right"><span class="pv-live">LIVE</span><div class="pv-score">108 – 106</div></div></div>
-            </div>
-            <div class="preview-panel" data-preview-panel="guide" hidden>
-              <div class="pv-epg">
-                <div class="pv-epg-ch">ESPN</div><div class="pv-epg-cell is-now">NBA Live</div><div class="pv-epg-cell">SportsCenter</div>
-                <div class="pv-epg-ch">NBC</div><div class="pv-epg-cell is-now">Sunday Night</div><div class="pv-epg-cell">Postgame</div>
-                <div class="pv-epg-ch">FS1</div><div class="pv-epg-cell">UFC Prelims</div><div class="pv-epg-cell is-now">Main Card</div>
-              </div>
-            </div>
-            <div class="preview-panel" data-preview-panel="library" hidden>
-              <div class="pv-hero-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>Continue Watching</strong><span class="pv-sub">42m left</span></div>
-                <div class="pv-badges"><span class="pv-badge">4K HDR</span><span class="pv-badge">Dolby Atmos</span><span class="pv-badge">Jellyfin</span><span class="pv-badge">AIOStreams</span></div>
-                <div class="pv-bar is-red"><span style="width:68%"></span></div>
-              </div>
-            </div>
-          </div>
-        </div>
         <div class="feature-list" aria-label="Lineup features">
           <section class="feature"><h3>Live sports &amp; teams</h3><p>Follow the NFL, NBA, NHL, MLB, college football and basketball, soccer, tennis, UFC, Formula 1 and NASCAR. Check schedules, live scores and team pages, then jump straight to the channel showing a game, or to your provider’s catch-up when it has one. On iPhone, a game that hasn’t started opens its own page, with each side’s recent form and every channel showing it across your playlists. If a channel won’t start, Lineup moves on to the next one and remembers which channels let you down. NFL teams you follow also get Game Replays. Hide the sports you don’t watch, and choose which Top 25 shows next to college teams.</p></section>
           <section class="feature"><h3>Live TV guide</h3><p>Search channels and listings, keep your favorites in your own order, jump back to what you watched recently, and start live TV or a catch-up recording right from the guide. The guide opens on your channel categories, with multi-toggle category management synced between iPhone and Apple TV. On iPhone, you can also combine several IPTV providers with a section for each, and watch two channels side by side.</p></section>
@@ -1975,31 +1780,6 @@
       <div class="dialog-body">
         <header class="dialog-head"><div class="bubble-title"><img class="bubble-icon" src="assets/nullsign-icon.png" width="32" height="32" alt=""><div><p class="dialog-kicker">NullSign · what it does</p><h2 id="nullsign-features-title" tabindex="-1" autofocus>Features</h2></div></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
         <div class="dialog-content">
-        <div class="preview-stage" data-preview-group="nullsign" aria-label="NullSign screen preview">
-          <div class="preview-tabs" role="tablist">
-            <button class="preview-tab" type="button" role="tab" aria-selected="true" data-preview-tab="install">Install</button>
-            <button class="preview-tab" type="button" role="tab" aria-selected="false" data-preview-tab="sources">Sources</button>
-            <button class="preview-tab" type="button" role="tab" aria-selected="false" data-preview-tab="appletv">Apple TV</button>
-          </div>
-          <div class="preview-frame">
-            <div class="preview-status"><span>9:41</span><span class="preview-notch" aria-hidden="true"></span><span>5G</span></div>
-            <div class="preview-panel" data-preview-panel="install">
-              <div class="pv-row">
-                <div style="display:flex;align-items:center;gap:9px"><img class="pv-mini-icon" src="assets/lineup-icon.png" width="28" height="28" alt=""><div><strong>Lineup</strong><div class="pv-sub">Signed on device · Installing…</div></div></div>
-                <span class="pv-pill">84%</span>
-              </div>
-              <div class="pv-bar"><span style="width:84%"></span></div>
-            </div>
-            <div class="preview-panel" data-preview-panel="sources" hidden>
-              <div class="pv-row"><div style="display:flex;align-items:center;gap:9px"><img class="pv-mini-icon" src="assets/lineup-icon.png" width="28" height="28" alt=""><div><strong>Lineup</strong><div class="pv-sub">v0.21.0 · Null’s Apps</div></div></div><span class="pv-pill">Update</span></div>
-              <div class="pv-row"><div style="display:flex;align-items:center;gap:9px"><img class="pv-mini-icon" src="assets/nullsign-icon.png" width="28" height="28" alt=""><div><strong>NullSign</strong><div class="pv-sub">v2.0.0 · Up to date</div></div></div><span class="pv-pill is-ok">Open</span></div>
-            </div>
-            <div class="preview-panel" data-preview-panel="appletv" hidden>
-              <div class="pv-row"><div><strong>Living Room Apple TV</strong><div class="pv-sub">Local Wi-Fi · tvOS cert ready</div></div><span class="pv-pill is-ok">Paired</span></div>
-              <div class="pv-row"><div><strong>Lineup (tvOS)</strong><div class="pv-sub">One-tap Wi-Fi sideload</div></div><span class="pv-pill">Install</span></div>
-            </div>
-          </div>
-        </div>
         <div class="feature-list" aria-label="NullSign features">
           <section class="feature"><h3>Sign on your device</h3><p>Use your own .p12 certificate and matching .mobileprovision profile to sign an IPA right on your iPhone. Your certificate never gets uploaded to a remote signing service.</p></section>
           <section class="feature"><h3>Import apps easily</h3><p>Bring IPAs and TIPAs in from the Files app or a URL, a few at a time if you like. Apps keep their real names, versions and icons, and if an import fails you’ll see why.</p></section>
@@ -2092,7 +1872,7 @@
   <script src="release-notes.js?v=2"></script>
   <script>
     (() => {
-      const controls = ".download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .preview-tab, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss";
+      const controls = ".download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss";
       // Explicit held state also works on touch browsers that omit :active.
       let heldPointer = null;
       const releasePointerPress = () => {
@@ -2296,18 +2076,6 @@
           dialog.querySelector(".dialog-content").scrollTop = 0;
           const filename = decodeURIComponent(link.pathname.split("/").pop() || "App.ipa");
           sendSignerLoad({ url: link.href, label: button.dataset.signLabel || filename, filename });
-        });
-      });
-
-      document.querySelectorAll("[data-preview-group]").forEach(group => {
-        const tabs = [...group.querySelectorAll("[data-preview-tab]")];
-        const panels = [...group.querySelectorAll("[data-preview-panel]")];
-        tabs.forEach(tab => {
-          tab.addEventListener("click", () => {
-            const target = tab.dataset.previewTab;
-            tabs.forEach(t => t.setAttribute("aria-selected", String(t === tab)));
-            panels.forEach(p => { p.hidden = p.dataset.previewPanel !== target; });
-          });
         });
       });
 
