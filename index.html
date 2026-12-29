@@ -1459,25 +1459,25 @@
         const [x, y] = at(t);
         spot(WHITE, x, y, 1.6, 1);
       }
-      // "NullSign", signed by hand: pen strokes on a 68 by 22 pad, smoothed
-      // through their points and cut into even steps.
+      // "NullSign" in joined-up handwriting: pen strokes on a 70 by 22 pad,
+      // slanted, then smoothed through their points into even steps. Each step
+      // is [x, y, how far down the pen is heading], as pens press harder there.
+      const SLANT = 0.3;
       const STROKES = [
-        [[0, 15], [2, 9], [4, 2.5], [5.4, 2.5], [7.2, 8], [9.6, 14.5], [11, 13.6], [12, 7], [13.4, 1.5], [15.6, 0]],
-        [[15, 7.6], [14.8, 11.5], [16, 14], [18, 13.4], [19.4, 10.6], [20, 7.6], [19.9, 11.6], [21, 14], [22.8, 12.6], [25.6, 7.5], [27.2, 2.5], [26.4, 0.3], [24.8, 1.4], [24, 5.5], [24.2, 11], [25.6, 14], [27.8, 12.6], [30.8, 7.5], [32.4, 2.5], [31.6, 0.3], [30, 1.4], [29.2, 5.5], [29.4, 11], [30.8, 14], [32.6, 13]],
-        [[42, 2.6], [40.4, 0.3], [37.6, 0.3], [36.2, 3], [37.6, 6], [40.6, 8.4], [41.4, 11.6], [39.4, 14], [36.4, 13.8], [35, 12]],
-        [[44.6, 3], [44.6, 3.9]],
-        [[44.6, 7.6], [44.4, 11.5], [45.4, 14], [47.2, 13]],
-        [[53.4, 8.4], [51.2, 7.2], [49.2, 9], [49, 12], [50.4, 13.9], [52.4, 12.6], [53.6, 7.8], [53.6, 13], [53.2, 17], [51.4, 18.8], [49.6, 17.6]],
-        [[57.6, 7.4], [57.6, 14], [57.9, 10.4], [59.8, 7.6], [61.6, 8.4], [61.8, 12], [62.6, 14], [64.2, 13.6], [66.2, 12.2], [68, 13.2], [67.4, 16.8], [64.4, 19.6], [59, 21], [46, 21], [28, 21], [4, 21]],
+        [[0.8, 11.4], [0, 13.2], [1.4, 14.2], [3, 11.4], [3.8, 6.4], [4.4, 1.6], [5.8, 3.2], [7.8, 8.6], [9.8, 13.8], [10.6, 9], [11.2, 4.2], [12.2, 0.8], [13.8, -0.2], [15, 1]],
+        [[13.4, 11.6], [15.2, 8], [14.9, 11], [15.6, 13.7], [17.4, 13.8], [19.4, 11.2], [20.2, 8], [20, 11.4], [20.7, 13.8], [22.6, 13], [25.4, 9], [27.4, 4], [27.4, 0.8], [25.8, -0.1], [24.4, 2], [24, 6.4], [24.2, 11.2], [25.6, 14], [27.8, 13], [31, 9], [33, 4], [33, 0.8], [31.4, -0.1], [30, 2], [29.6, 6.4], [29.8, 11.2], [31.2, 14], [33.8, 13.4], [37.6, 9.6], [41, 4.6], [41.8, 1.2], [40.2, -0.2], [38.2, 1], [38.2, 4], [40.2, 7], [42.2, 10], [41.6, 13], [39.2, 14.2], [36.6, 13.2]],
+        [[42.2, 12.4], [44.2, 10.6], [45.6, 7.8], [45.2, 11.2], [45.9, 13.8], [47.8, 13], [49.8, 10.4], [51.8, 8], [54, 8.2]],
+        [[46, 3.2], [46, 4]],
+        [[54, 8.2], [51.6, 7.7], [49.9, 10], [49.7, 12.8], [51.4, 14], [53.4, 12], [54.4, 8.2], [54.2, 13], [53.6, 17.2], [51.6, 19.5], [49.9, 18.3], [51.6, 16.1], [55.2, 13.4], [57.4, 9.4], [58.6, 7.7], [59.1, 9.4], [58.6, 14], [59.4, 10.6], [61.3, 8], [63.2, 7.9], [63.7, 10], [63.4, 12.6], [64.4, 14], [66.4, 13], [68.6, 11.8], [69.8, 13], [69, 16.6], [65.6, 19.8], [59, 21.4], [46, 21.6], [27, 21.6], [8, 21.6]],
       ];
-      const INK_PATH = STROKES.flatMap(points => {
-        const path = [];
+      const INK_PATH = STROKES.flatMap(stroke => {
+        const points = stroke.map(([x, y]) => [x + (14 - y) * SLANT, y]), path = [];
         for (let i = 0; i < points.length - 1; i++) {
           const a = points[Math.max(0, i - 1)], b = points[i], c = points[i + 1], d = points[Math.min(points.length - 1, i + 2)];
-          const steps = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * 3);
+          const length = Math.hypot(c[0] - b[0], c[1] - b[1]), steps = Math.ceil(length * 3);
           for (let k = 0; k < steps; k++) {
             const u = k / steps;
-            path.push([0, 1].map(n => 0.5 * (2 * b[n] + (c[n] - a[n]) * u + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * u * u + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * u * u * u)));
+            path.push([0, 1].map(n => 0.5 * (2 * b[n] + (c[n] - a[n]) * u + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * u * u + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * u * u * u)).concat(Math.max(0, (c[1] - b[1]) / length)));
           }
         }
         return path;
@@ -1485,10 +1485,14 @@
       // Where the letters end and the underline begins.
       const SWIPE = INK_PATH.findLastIndex(([, y]) => y < 13) + 1;
       function signature(t, ink) {
-        const size = Math.min((box.w + 3) / 68, box.h / 22);
-        const left = box.x + (box.w - 68 * size) / 2, top = box.y + (box.h - 22 * size) / 2;
+        const size = Math.min((box.w + 4) / 71, box.h / 22.5), left = box.x + (box.w - 70 * size) / 2;
+        // The underline sits squarely on one row of dots.
+        const top = Math.round(box.y + (box.h + 21 * size) / 2) - 21.6 * size;
         const done = still ? INK_PATH.length : Math.min(INK_PATH.length, Math.floor(t < 3 ? SWIPE * t / 3 : SWIPE + (INK_PATH.length - SWIPE) * (1 - Math.pow(1 - clamp((t - 3) / 0.55), 2))));
-        for (let k = 0; k < done; k++) light(ink, left + INK_PATH[k][0] * size, top + INK_PATH[k][1] * size, 1);
+        for (let k = 0; k < done; k++) {
+          const [x, y, press] = INK_PATH[k];
+          spot(ink, left + x * size, top + y * size, 0.46 + press * 0.3, 0.95 + press * 0.05);
+        }
         if (done && done < INK_PATH.length) spot(WHITE, left + INK_PATH[done][0] * size, top + INK_PATH[done][1] * size, 0.8, 1);
       }
 
