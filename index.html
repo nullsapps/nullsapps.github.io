@@ -164,6 +164,8 @@
       white-space: nowrap;
     }
 
+    .nav-short { display: none; }
+
     /* The LED wall: a canvas of round dots the full width of the window.
        Its height is set by the script, in whole rows of dots; the
        min-height only holds the space until then. */
@@ -175,7 +177,7 @@
     }
     .wall-canvas { display: block; width: 100%; height: 232px; }
     @media (max-width: 1000px) { .wall-canvas { height: 174px; } }
-    @media (max-width: 600px) { .wall-canvas { height: 200px; } }
+    @media (max-width: 600px) { .wall-canvas { height: 165px; } }
 
     /* The two apps share one panel, split by a seam */
     .apps {
@@ -247,6 +249,7 @@
     .build-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; }
     .build h3 { margin: 0; font-size: 15.5px; font-weight: 600; line-height: 1.4; }
     .build-number { color: var(--text-2); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+    .build-inline { display: none; }
     .build-meta { margin: 0; color: var(--text-3); font-size: 13px; line-height: 1.45; }
     .fresh-badge { color: var(--app-led); font-size: 12.5px; font-weight: 650; }
     .build-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
@@ -302,7 +305,6 @@
       -webkit-line-clamp: 1;
       line-clamp: 1;
     }
-    .whats-new-text::first-letter { text-transform: uppercase; }
     .whats-new-arrow { flex: 0 0 auto; color: var(--text-3); font-size: 17px; line-height: 1.2; }
     .app-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
@@ -526,7 +528,7 @@
     }
     .action-status.is-visible { opacity: 1; transform: translate(-50%, 0); }
 
-    @media (max-width: 1000px) {
+    @media (max-width: 1023px) {
       /* Two bays still fit, but not a build on one line. */
       .build { flex-wrap: wrap; }
       .build-info { flex: 1 1 0; }
@@ -544,19 +546,40 @@
     @media (max-width: 600px) {
       :root { --gutter: 14px; --top: 50px; }
       main.wrap { padding-top: 14px; }
-      .site-nav-actions { gap: 0; margin-right: -9px; }
-      .nav-button { padding: 0 9px; }
-      .app { padding: 20px 18px 18px; }
-      .app-head { gap: 13px; }
-      .app-icon { width: 48px; height: 48px; border-radius: 11px; }
-      .app-name { font-size: 22px; }
-      .app-summary { margin-top: 14px; font-size: 14.5px; line-height: 1.55; }
-      .builds { margin: 18px 0 20px; }
-      .download, .sign-direct, .ipa-copy, .notes-button, .source-chip { height: 42px; }
-      .ipa-copy { width: 42px; }
-      .source-section { margin-top: 14px; }
+      .site-nav-actions { gap: 0; margin-right: -10px; }
+      .nav-button { height: 40px; padding: 0 10px; }
+      .nav-long { display: none; }
+      .nav-short { display: inline; }
+
+      /* Two cards, with each build on one row */
+      .apps { gap: 12px; overflow: visible; border: 0; border-radius: 0; background: none; }
+      .app { padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+      .app-head { gap: 12px; }
+      .app-icon { width: 46px; height: 46px; border-radius: 11px; }
+      .app-name { font-size: 20px; }
+      .app-kind { margin-top: 1px; font-size: 13.5px; }
+      .app-summary { margin-top: 12px; font-size: 14.5px; line-height: 1.5; }
+      .summary-more, .readout { display: none; }
+      .build-inline { display: inline; }
+      .builds { gap: 0; margin: 14px 0 0; }
+      .build { flex-wrap: nowrap; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+      .build h3 { flex: 1 0 100%; font-size: 15px; }
+      .build-number { font-size: 13px; line-height: 1.4; }
+      .build-meta { font-size: 13px; line-height: 1.4; }
+      .build-actions { flex: 0 0 auto; }
+      .build-actions > :is(.download, .sign-direct) { flex: 0 0 auto; padding: 0 12px; }
+      .download, .sign-direct, .ipa-copy, .notes-button, .source-chip, .copy-repo { height: 38px; }
+      .ipa-copy { width: 38px; }
+      .whats-new { padding: 12px 0 14px; }
+      .whats-new-text { -webkit-line-clamp: 1; line-clamp: 1; }
+
+      .source-section { margin-top: 12px; }
+      .source-panel { gap: 12px; padding: 16px; }
+      .source { justify-content: space-between; }
+      .source-url { display: none; }
       .source-quick { flex-wrap: wrap; }
-      .source-chip.is-nullsign { flex-basis: 100%; }
+      .source-chip { padding: 0 10px; font-size: 13px; }
+      .source-hint { font-size: 13px; text-wrap: balance; }
       .release-dialog {
         --dialog-height: calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         width: calc(100% - 16px);
@@ -566,7 +589,16 @@
       .dialog-head { padding: 15px 18px 13px; }
       .dialog-content { padding: 16px 18px calc(22px + env(safe-area-inset-bottom)); }
     }
-    @media (max-width: 390px) {
+    @media (max-width: 389px) {
+      .source-chip.is-nullsign { flex-basis: 100%; }
+    }
+    @media (max-width: 374px) {
+      .build { flex-wrap: wrap; }
+      .build-info { flex: 1 0 100%; }
+      .build-actions { flex: 1 0 100%; }
+      .build-actions > :is(.download, .sign-direct) { flex: 1 1 0; }
+    }
+    @media (max-width: 350px) {
       .brand-word { display: none; }
     }
 
@@ -595,8 +627,8 @@
         <span class="brand-word">Null’s Apps</span>
       </a>
       <nav class="site-nav-actions" aria-label="Tools">
-        <button class="nav-button" type="button" data-open-dialog="web-signer" aria-haspopup="dialog" aria-controls="web-signer">Web signer</button>
-        <button class="nav-button" type="button" data-open-dialog="appletv-install" aria-haspopup="dialog" aria-controls="appletv-install">Apple TV guide</button>
+        <button class="nav-button" type="button" data-open-dialog="web-signer" aria-haspopup="dialog" aria-controls="web-signer"><span class="nav-long">Web signer</span><span class="nav-short">Signer</span></button>
+        <button class="nav-button" type="button" data-open-dialog="appletv-install" aria-haspopup="dialog" aria-controls="appletv-install"><span class="nav-long">Apple TV guide</span><span class="nav-short">Guide</span></button>
         <span id="pwa-banner"><button class="nav-button" id="pwa-open" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp" aria-label="Install the web app">Install</button></span>
       </nav>
     </div>
@@ -618,14 +650,14 @@
           </div>
         </header>
         <div class="app-body" id="lineup-details">
-          <p class="app-summary">Lineup puts live sports, live TV and your own media library in one app on iPhone and Apple TV. Connect your IPTV provider and media servers, follow the teams you care about, and watch everything from one place.</p>
+          <p class="app-summary">Lineup puts live sports, live TV and your own media library in one app on iPhone and Apple TV.<span class="summary-more"> Connect your IPTV provider and media servers, follow the teams you care about, and watch everything from one place.</span></p>
           <div class="builds">
             <section class="build" data-bundle="com.nulldev85.NullSports.iOS" aria-labelledby="iphone-build-title">
               <p class="readout"><span class="readout-number" data-build-number>1593</span><span class="readout-label">Build</span></p>
               <div class="build-info">
                 <div class="build-top">
                   <h3 id="iphone-build-title">iPhone</h3>
-                  <span class="build-number">v<span data-version-number>0.21.0</span></span>
+                  <span class="build-number">v<span data-version-number>0.21.0</span><span class="build-inline"> (<span data-build-number>1593</span>)</span></span>
                   <span class="fresh-badge" data-fresh-badge hidden>New</span>
                 </div>
                 <p class="build-meta"><time class="release-time" data-release-time datetime="2026-12-20T09:18:00Z">Dec 20, 2026, 9:18 AM UTC</time></p>
@@ -641,7 +673,7 @@
               <div class="build-info">
                 <div class="build-top">
                   <h3 id="tvos-build-title">Apple TV</h3>
-                  <span class="build-number">v<span data-version-number>0.21.0</span></span>
+                  <span class="build-number">v<span data-version-number>0.21.0</span><span class="build-inline"> (<span data-build-number>1306</span>)</span></span>
                   <span class="fresh-badge" data-fresh-badge hidden>New</span>
                 </div>
                 <p class="build-meta"><time class="release-time" data-release-time datetime="2026-12-20T09:18:00Z">Dec 20, 2026, 9:18 AM UTC</time></p>
@@ -655,7 +687,7 @@
           <div class="app-foot">
           <button class="whats-new" type="button" data-open-dialog="lineup-release" data-teaser-for="com.nulldev85.NullSports.iOS" aria-haspopup="dialog" aria-controls="lineup-release">
             <span class="whats-new-tag">New</span>
-            <span class="whats-new-text" data-teaser-text>hide and reorder any library shelf now, yes even VOD</span>
+            <span class="whats-new-text" data-teaser-text>Hide and reorder any library shelf now, yes even VOD</span>
             <span class="whats-new-arrow" aria-hidden="true">›</span>
           </button>
           <div class="app-actions">
@@ -675,14 +707,14 @@
           </div>
         </header>
         <div class="app-body" id="nullsign-details">
-          <p class="app-summary">NullSign signs and installs iOS apps on your device using your own Apple signing certificate and provisioning profile. Import an IPA or download one from an app source, then tap Install to sign it with your saved settings and follow its progress through installation.</p>
+          <p class="app-summary">NullSign signs and installs iOS apps on your device using your own Apple signing certificate and provisioning profile.<span class="summary-more"> Import an IPA or download one from an app source, then tap Install to sign it with your saved settings and follow its progress through installation.</span></p>
           <div class="builds">
             <section class="build" data-bundle="com.elmat.NullSign" aria-label="Latest NullSign build">
               <p class="readout"><span class="readout-number" data-build-number>90</span><span class="readout-label">Build</span></p>
               <div class="build-info">
                 <div class="build-top">
                   <h3>iOS</h3>
-                  <span class="build-number">v<span data-version-number>2.0.0</span></span>
+                  <span class="build-number">v<span data-version-number>2.0.0</span><span class="build-inline"> (<span data-build-number>90</span>)</span></span>
                   <span class="fresh-badge" data-fresh-badge hidden>New</span>
                 </div>
                 <p class="build-meta"><time class="release-time" data-release-time datetime="2026-12-16T04:27:20Z">Dec 15, 2026, 8:27 PM PST</time></p>
@@ -1109,8 +1141,8 @@
         if (url.protocol !== "https:" || url.hostname !== "github.com" || !url.pathname.startsWith("/nulldev85/AppSource/releases/download/") || !url.pathname.toLowerCase().endsWith(".ipa")) return;
         const link = container.querySelector("[data-download]");
         if (link) link.href = url.href;
-        const buildNumber = container.querySelector("[data-build-number]");
-        if (buildNumber) buildNumber.textContent = release.buildVersion;
+        const buildNumbers = container.querySelectorAll("[data-build-number]");
+        buildNumbers.forEach(number => { number.textContent = release.buildVersion; });
         const versionNumber = container.querySelector("[data-version-number]");
         if (versionNumber) versionNumber.textContent = release.version;
         const releaseTime = container.querySelector("[data-release-time]");
@@ -1169,7 +1201,7 @@
             document.querySelectorAll("[data-teaser-for]").forEach(teaser => {
               if (teaser.dataset.teaserFor !== bundle) return;
               const text = teaser.querySelector("[data-teaser-text]");
-              if (text) text.textContent = bullets[0];
+              if (text) text.textContent = bullets[0].charAt(0).toUpperCase() + bullets[0].slice(1);
             });
           }
         });
@@ -1240,7 +1272,7 @@
     })();
   </script>
   <script>
-    // The LED wall. The headline stays put while its verb changes, and each
+    // The LED wall. The headline's verb changes, and each
     // verb brings its own moving picture: a broadcast going out for Watch,
     // signal for Stream, a ball in play for Follow, a signature for Sign.
     // One soft sweep across the wall changes the word and picture together.
@@ -1329,18 +1361,19 @@
       function layout() {
         const width = wall.clientWidth;
         const frame = document.querySelector("main.wrap").getBoundingClientRect();
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
         stacked = width <= 600;
-        pitch = Math.max(4, Math.floor(frame.width / (stacked ? 64 : 130)));
-        rows = stacked ? Math.round(200 / pitch) : 29;
+        dpr = Math.min(window.devicePixelRatio || 1, stacked ? 3 : 2);
+        // Phones fit the whole headline on one line, in whole screen pixels.
+        pitch = stacked ? Math.floor(frame.width / 98 * dpr) / dpr : Math.max(4, Math.floor(frame.width / 130));
+        rows = stacked ? 45 : 29;
         // Line the dots up with the panels below, then fill out to both edges.
         const before = Math.ceil(frame.left / pitch);
         originX = frame.left - before * pitch;
         cols = Math.ceil((width - originX) / pitch);
         textCol = before;
-        textRow = stacked ? 3 : 5;
+        textRow = stacked ? 4 : 5;
         const frameCols = Math.floor(frame.width / pitch);
-        if (stacked) Object.assign(box, { x: textCol, y: textRow + 21, w: frameCols, h: rows - textRow - 23 });
+        if (stacked) Object.assign(box, { x: textCol, y: textRow + 13, w: frameCols, h: rows - textRow - 16 });
         else Object.assign(box, { x: textCol + restType.width + 7, y: 3, w: frameCols - restType.width - 7, h: rows - 6 });
 
         const height = rows * pitch;
@@ -1430,8 +1463,7 @@
       // through their points and cut into even steps.
       const STROKES = [
         [[1, 16], [3, 10], [5, 3.5], [6.5, 3.5], [8.5, 9], [11, 15.5], [12.4, 14.5], [13.4, 8], [15, 2], [17.5, 0.4]],
-        [[16, 8.6], [16, 12.5], [17.4, 15], [19.6, 14.4], [21.6, 11.6], [22.4, 8.6], [22.2, 12.6], [23.6, 15], [26, 13.4], [29, 8], [30.6, 3], [29.8, 0.6], [28, 1.6], [27.2, 6], [27.4, 12], [29, 15], [31.4, 13.4], [34.6, 8], [36.2, 3], [35.4, 0.6], [33.6, 1.6], [32.8, 6], [33, 12], [34.6, 15], [37.4, 14], [42, 10.4]],
-        [[45, 19], [6, 19]],
+        [[16, 8.6], [16, 12.5], [17.4, 15], [19.6, 14.4], [21.6, 11.6], [22.4, 8.6], [22.2, 12.6], [23.6, 15], [26, 13.4], [29, 8], [30.6, 3], [29.8, 0.6], [28, 1.6], [27.2, 6], [27.4, 12], [29, 15], [31.4, 13.4], [34.6, 8], [36.2, 3], [35.4, 0.6], [33.6, 1.6], [32.8, 6], [33, 12], [34.6, 15], [37.4, 14], [41, 11.6], [44, 11.6], [45, 14.4], [42.4, 17.6], [37, 19], [30, 19], [18, 19], [6, 19]],
       ];
       const INK_PATH = STROKES.flatMap(points => {
         const path = [];
@@ -1445,10 +1477,12 @@
         }
         return path;
       });
+      // Where the letters end and the underline begins.
+      const SWIPE = INK_PATH.findLastIndex(([x, y]) => x < 41 && y < 13) + 1;
       function signature(t, ink) {
         const size = Math.min(box.w / 46, box.h / 20);
-        const left = stacked ? box.x : box.x + (box.w - 46 * size) / 2, top = box.y + (box.h - 20 * size) / 2;
-        const done = still ? INK_PATH.length : Math.min(INK_PATH.length, Math.floor(INK_PATH.length * (1 - Math.pow(1 - clamp(t / 2.8), 1.7))));
+        const left = box.x + (box.w - 46 * size) / 2, top = box.y + (box.h - 20 * size) / 2;
+        const done = still ? INK_PATH.length : Math.min(INK_PATH.length, Math.floor(t < 2 ? SWIPE * t / 2 : SWIPE + (INK_PATH.length - SWIPE) * (1 - Math.pow(1 - clamp((t - 2) / 0.5), 2))));
         for (let k = 0; k < done; k++) light(ink, left + INK_PATH[k][0] * size, top + INK_PATH[k][1] * size, 1);
         if (done && done < INK_PATH.length) spot(WHITE, left + INK_PATH[done][0] * size, top + INK_PATH[done][1] * size, 0.8, 1);
       }
@@ -1468,6 +1502,7 @@
       function show(verb, seconds) {
         verb.scene(Math.max(0, seconds), verb.ink);
         for (const [c, r] of verb.type.dots) light(verb.ink, textCol + c, textRow + r, 1);
+        if (stacked) for (const [c, r] of restType.dots) light(WHITE, textCol + verb.type.width + 4 + c, textRow + r, 1);
       }
 
       function compose(now) {
@@ -1483,7 +1518,7 @@
         }
         show(VERBS[index], still ? 2.4 : (now - startedAt) / 1000);
         veil = null;
-        for (const [c, r] of restType.dots) light(WHITE, textCol + c, textRow + 10 + r, 1);
+        if (!stacked) for (const [c, r] of restType.dots) light(WHITE, textCol + c, textRow + 10 + r, 1);
         // Dots near the pointer warm up.
         for (let r = -4; r <= 4; r++) for (let c = -4; c <= 4; c++) {
           light(WHITE, pointer.x + c, pointer.y + r, 0.42 * (1 - Math.hypot(c, r) / 4.6));
