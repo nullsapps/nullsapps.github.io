@@ -594,8 +594,17 @@
 
       .source-section { margin-top: 12px; }
       .source-panel { gap: 14px; padding: 16px; }
-      .source { justify-content: space-between; }
-      .source-url { display: none; }
+      /* The address sits in its own field, with Copy right beside it */
+      .source { flex-wrap: wrap; gap: 10px 6px; }
+      .source-label { flex: 1 0 100%; }
+      .source-url {
+        flex: 1 1 0;
+        padding: 0 12px;
+        border-radius: 99px;
+        background: var(--glass);
+        font-size: 12.5px;
+        line-height: var(--pill);
+      }
       .source-quick { flex-wrap: wrap; }
       .source-hint { font-size: 13px; text-wrap: balance; }
       .release-dialog {
