@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#060d0b">
+  <meta name="theme-color" content="#141518">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,16 +19,6 @@
   <link rel="preconnect" href="https://signer.mateomedia.link">
   <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/dots-bold.woff2" as="font" type="font/woff2" crossorigin>
-  <script>
-    (() => {
-      let theme = "";
-      try { theme = localStorage.getItem("nullsapps-theme") || ""; } catch (_) {}
-      if (theme !== "holiday" && theme !== "classic") theme = new Date().getMonth() === 11 ? "holiday" : "classic";
-      document.documentElement.dataset.theme = theme;
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.content = theme === "classic" ? "#080a0f" : "#060d0b";
-    })();
-  </script>
   <style>
     /* Inter for reading, kept on the site rather than fetched from a font
        service. Its licence is in fonts/Inter-LICENSE.txt. */
@@ -38,55 +28,50 @@
       font-weight: 100 900;
       font-display: swap;
     }
-    /* The site's own dot-matrix type, now only for the headline. Bold text
-       gets bigger dots, not more of them. */
-    @font-face {
-      font-family: "Null Dots";
-      src: url("fonts/dots.woff2") format("woff2");
-      font-weight: 100 549;
-      font-display: swap;
-    }
+    /* The site's own dot-matrix type, for the build readouts. The LED wall
+       draws the same letters itself (see the wall script). */
     @font-face {
       font-family: "Null Dots";
       src: url("fonts/dots-bold.woff2") format("woff2");
-      font-weight: 550 900;
+      font-weight: 100 900;
       font-display: swap;
     }
-    @property --blend-a { syntax: "<color>"; inherits: true; initial-value: #ff4d5e; }
-    @property --blend-b { syntax: "<color>"; inherits: true; initial-value: #f8c652; }
-    @property --blend-c { syntax: "<color>"; inherits: true; initial-value: #34d399; }
+
+    /* A graphite faceplate with black display glass set into it. Colour
+       belongs to the apps: red is Lineup, blue is NullSign, and everything
+       else stays neutral. */
     :root {
       color-scheme: dark;
-      --bg: #060d0b;
-      --surface: rgba(255, 255, 255, 0.035);
-      --surface-elevated: #0d1714;
-      --surface-hover: rgba(255, 255, 255, 0.075);
-      --line: rgba(255, 255, 255, 0.085);
-      --line-strong: rgba(255, 255, 255, 0.15);
-      --text: #f4f4f5;
-      --text-2: #a1a1aa;
-      --text-3: #71717a;
-      --focus: rgba(230, 57, 80, 0.8);
-      --holly: #ff4d5e;
-      --gold: #f8c652;
-      --pine: #34d399;
-      --frost: #e0f2fe;
-      /* The typed word's Christmas colours; animated directly on .typed-word so
-         the rest of the page doesn't recalculate inherited styles every frame. */
-      --blend-a: var(--holly);
-      --blend-b: var(--gold);
-      --blend-c: var(--pine);
+      --page: #141518;
+      --panel: #1d1f23;
+      --raised: #272a2f;
+      --raised-hover: #31353b;
+      --glass: #08090a;
+      --line: #2f3238;
+      --line-strong: #434750;
+      --text: #eff1f3;
+      --text-2: #b1b5bd;
+      --text-3: #8d929b;
+      --red-led: #ff4a5a;
+      --red-fill: #d3203a;
+      --blue-led: #43a5ff;
+      --blue-fill: #0c69cb;
+      --app-led: var(--text);
+      --app-fill: var(--raised);
       --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
-      --dots: "Null Dots", var(--sans);
-      --top: 58px;
+      --dots: "Null Dots", var(--mono);
+      --top: 56px;
+      --gutter: 24px;
     }
+    #lineup, #lineup-release, #lineup-features { --app-led: var(--red-led); --app-fill: var(--red-fill); }
+    #nullsign, #nullsign-release, #nullsign-features, #appletv-install { --app-led: var(--blue-led); --app-fill: var(--blue-fill); }
 
     * { box-sizing: border-box; }
 
     html {
       min-height: 100%;
-      background: var(--bg);
+      background: var(--page);
       -webkit-text-size-adjust: 100%;
       scroll-behavior: smooth;
     }
@@ -99,7 +84,7 @@
       flex-direction: column;
       padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       color: var(--text);
-      background: var(--bg);
+      background: var(--page);
       font: 400 15.5px/1.6 var(--sans);
       font-synthesis: none;
       text-rendering: optimizeLegibility;
@@ -107,11 +92,12 @@
       overflow-x: hidden;
     }
 
-    ::selection { background: rgba(255, 255, 255, 0.18); color: #fff; }
+    ::selection { background: rgba(255, 255, 255, 0.2); color: #fff; }
     a { color: inherit; }
     button { font: inherit; color: inherit; }
     svg { flex: 0 0 auto; }
     img { -webkit-user-drag: none; user-select: none; }
+    [hidden] { display: none !important; }
 
     .sr-only {
       position: absolute;
@@ -126,511 +112,213 @@
     }
 
     .wrap {
-      width: min(920px, 100% - 40px);
+      width: min(1080px, 100% - var(--gutter) * 2);
       margin: 0 auto;
     }
-
     main.wrap {
       flex: 1 0 auto;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 24px 0 24px;
+      padding: 28px 0 0;
     }
 
-    /* Featherlight top navigation bar */
+    /* Top bar */
     .site-top {
       position: sticky;
       top: 0;
       z-index: 30;
       padding-top: env(safe-area-inset-top);
-      background: rgba(6, 13, 11, 0.78);
-      border-bottom: 1px solid var(--line);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
-      backdrop-filter: blur(18px) saturate(140%);
+      background: var(--page);
     }
     .site-top-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      width: min(920px, 100% - 40px);
-      height: 56px;
-      margin: 0 auto;
+      height: var(--top);
     }
     .float-mark {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      height: 34px;
-      padding: 0 6px 0 0;
-      border-radius: 999px;
+      gap: 9px;
+      height: 36px;
+      border-radius: 8px;
       text-decoration: none;
       color: var(--text);
-      font-size: 15.5px;
-      font-weight: 600;
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
     }
-    .mark-logo {
-      display: block;
-      width: 15px;
-      height: 15px;
-      margin-top: -2px;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
-    }
+    .mark-logo { display: block; width: 16px; height: 16px; margin-top: -2px; }
     .brand-word { white-space: nowrap; }
-
-    .site-nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .site-menu {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-    .site-top .signer-launch,
-    .menu-toggle {
+    .site-nav-actions { display: flex; align-items: center; gap: 4px; margin-right: -12px; }
+    .nav-button {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 7px;
-      height: 32px;
-      padding: 0 11px;
-      border: 1px solid transparent;
-      border-radius: 999px;
+      height: 36px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 8px;
       background: transparent;
       color: var(--text-2);
       font-size: 14px;
       font-weight: 500;
       white-space: nowrap;
-      list-style: none;
     }
-    @media (hover: hover) {
-      .site-top .signer-launch:hover,
-      .menu-toggle:hover {
-        color: var(--text);
-        background: var(--surface-hover);
-      }
-      .float-mark:hover {
-        opacity: 0.82;
-      }
-    }
-    .menu-toggle::-webkit-details-marker,
-    .help-toggle::-webkit-details-marker { display: none; }
-    .device-image {
-      position: relative;
-      display: block;
-      flex: 0 0 auto;
-      overflow: hidden;
-      pointer-events: none;
-    }
-    .device-image img {
-      display: block;
-      max-width: none;
-      height: auto;
-    }
-    .iphone-device { width: 12px; height: 20px; opacity: 0.9; }
-    .iphone-device img { width: 100%; height: 100%; object-fit: contain; }
-    .menu-toggle .apple-tv-box { width: auto; height: 18px; opacity: 0.9; }
-    .apple-tv-box img { width: auto; height: 100%; }
 
-    /* Two-column editorial app cards */
+    /* The LED wall: a canvas of round dots the full width of the window.
+       Its height is set by the script, in whole rows of dots; the
+       min-height only holds the space until then. */
+    .wall {
+      position: relative;
+      background: var(--glass);
+      scroll-margin-top: calc(var(--top) + env(safe-area-inset-top));
+    }
+    .wall-canvas { display: block; width: 100%; height: 270px; }
+    @media (max-width: 1000px) { .wall-canvas { height: 189px; } }
+    @media (max-width: 600px) { .wall-canvas { height: 200px; } }
+
+    /* The two apps share one panel, split by a seam */
     .apps {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: stretch;
-      gap: 20px;
+      gap: 1px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--line);
     }
     .app {
       display: flex;
       flex-direction: column;
       min-width: 0;
-      padding: 24px 24px 18px;
-      border: 1px solid rgba(255, 255, 255, 0.105);
-      border-radius: 20px;
-      /* Crisp dark glass with subtle specular top edge and zero per-frame backdrop readbacks. */
-      background: linear-gradient(180deg, rgba(13, 25, 22, 0.8) 0%, rgba(7, 15, 13, 0.88) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 18px 44px rgba(0, 0, 0, 0.34);
+      padding: 28px 28px 24px;
+      background: var(--panel);
       scroll-margin-top: calc(var(--top) + 14px);
-      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
-    @media (hover: hover) {
-      .app:hover {
-        border-color: rgba(255, 255, 255, 0.18);
-      }
-    }
-
-    .app-head {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-    }
+    .app-head { display: flex; align-items: center; gap: 16px; }
     .app-icon {
-      position: relative;
       display: block;
       flex: 0 0 auto;
-      width: 54px;
-      height: 54px;
+      width: 56px;
+      height: 56px;
       overflow: hidden;
-      border-radius: 14px;
-      background: #1e1e22;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      border-radius: 13px;
+      background: var(--glass);
     }
-    .app-icon::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.11);
-      pointer-events: none;
-    }
-    .app-icon img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .app-icon img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .app-title { min-width: 0; }
     .app-name {
       margin: 0;
-      color: var(--text);
-      font-size: 20px;
-      font-weight: 650;
-      line-height: 1.2;
+      font-size: 25px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
     }
-    .app-kind {
-      margin: 2px 0 0;
-      color: var(--text-3);
-      font-size: 14px;
-      font-weight: 450;
-      line-height: 1.4;
-    }
-
-    .app-body {
-      display: flex;
-      flex: 1 1 auto;
-      flex-direction: column;
-    }
+    .app-kind { margin: 3px 0 0; color: var(--text-3); font-size: 14px; line-height: 1.4; }
+    .app-body { display: flex; flex: 1 1 auto; flex-direction: column; }
     .app-summary {
-      margin: 16px 0 0;
+      margin: 18px 0 0;
       color: var(--text-2);
-      font-size: 14.75px;
-      line-height: 1.62;
-    }
-
-    /* Build rows with clean hairline dividers */
-    .builds {
-      margin-top: 16px;
-    }
-    .build {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 13px 0;
-    }
-    .build + .build {
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .build-info {
-      min-width: 0;
-      flex: 1 1 auto;
-    }
-    .build-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px 8px;
-    }
-    .build h3 {
-      margin: 0;
-      color: var(--text);
       font-size: 15px;
-      font-weight: 600;
-    }
-    .fresh-badge {
-      display: inline-flex;
-      align-items: center;
-      height: 18px;
-      padding: 0 7px;
-      border: 1px solid rgba(52, 211, 153, 0.36);
-      border-radius: 999px;
-      background: rgba(52, 211, 153, 0.14);
-      color: #6ee7b7;
-      font-size: 10.5px;
-      font-weight: 650;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      line-height: 1;
-    }
-    .fresh-badge[hidden] { display: none; }
-    .build-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 2px 8px;
-      margin: 2px 0 0;
-      color: var(--text-3);
-      font-size: 13px;
-      line-height: 1.45;
-      font-variant-numeric: tabular-nums;
-    }
-    .build-meta .build-number {
-      color: var(--text-2);
-      font-size: 13px;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-    }
-    .build-meta .sep {
-      color: var(--text-3);
-      opacity: 0.6;
-    }
-    .build-meta time {
-      color: var(--text-3);
-      font-size: 12.5px;
+      line-height: 1.6;
+      text-wrap: pretty;
     }
 
-    /* Compact, jewel-like action pills */
-    .build-actions {
-      display: flex;
+    /* Builds: the number everyone checks, on its own little scoreboard */
+    .builds { display: grid; gap: 14px; margin: 22px 0 24px; }
+    .build { display: flex; align-items: center; gap: 14px; }
+    .readout {
       flex: 0 0 auto;
-      align-items: center;
-      gap: 6px;
+      min-width: 86px;
+      margin: 0;
+      padding: 9px 9px 6px;
+      border-radius: 8px;
+      background: var(--glass);
+      text-align: center;
     }
-    .download {
+    .readout-number {
+      display: block;
+      color: var(--app-led);
+      font: 700 29px/1 var(--dots);
+      white-space: nowrap;
+    }
+    .readout-label { display: block; margin-top: 3px; color: var(--text-3); font-size: 11.5px; line-height: 1.3; }
+    .build-info { min-width: 0; flex: 1 1 auto; }
+    .build-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; }
+    .build h3 { margin: 0; font-size: 15.5px; font-weight: 600; line-height: 1.4; }
+    .build-number { color: var(--text-2); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+    .build-meta { margin: 0; color: var(--text-3); font-size: 13px; line-height: 1.45; }
+    .fresh-badge { color: var(--app-led); font-size: 12.5px; font-weight: 650; }
+    .build-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
+
+    /* Buttons */
+    .download, .sign-direct, .ipa-copy, .copy-repo, .source-chip, .notes-button, .pwa-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      height: 32px;
+      height: 36px;
       padding: 0 13px;
-      border: 1px solid rgba(255, 224, 228, 0.28);
-      border-radius: 999px;
-      /* Deep festive crimson sheen tailored to the dark Christmas backdrop. */
-      background: linear-gradient(90deg, #b91c34, #dc2638, #e63950, #c81e3a, #b91c34) 0% 50% / 300% 100% repeat-x;
-      animation: button-flow 8s linear infinite;
-      color: #fff;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 16px rgba(220, 38, 56, 0.34);
+      border: 0;
+      border-radius: 8px;
+      background: var(--raised);
+      color: var(--text);
       font-size: 13.5px;
-      font-weight: 600;
+      font-weight: 550;
       text-decoration: none;
       white-space: nowrap;
     }
-    @media (hover: hover) {
-      .download:hover {
-        filter: brightness(1.1);
-      }
-    }
-    .download svg { width: 13px; height: 13px; }
-    .download-compact { display: none; }
+    .download, .pwa-btn { background: var(--app-fill); color: #fff; font-weight: 600; }
+    .download svg, .sign-direct svg, .ipa-copy svg, .copy-repo svg, .notes-button svg { width: 14px; height: 14px; }
+    .sign-direct svg, .ipa-copy svg, .copy-repo svg, .notes-button svg { color: var(--text-2); }
+    .ipa-copy { width: 36px; padding: 0; }
+    .icon-done { display: none; }
+    .is-copied .icon-copy { display: none; }
+    .is-copied .icon-done { display: block; color: var(--text); }
 
-    .ipa-copy {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 32px;
-      height: 32px;
-      padding: 0;
-      border: 1px solid var(--line-strong);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.03);
-      color: var(--text-2);
-      cursor: pointer;
-    }
-    @media (hover: hover) {
-      .ipa-copy:hover {
-        color: var(--text);
-        border-color: rgba(255, 255, 255, 0.24);
-        background: var(--surface-hover);
-      }
-    }
-    .ipa-copy svg { width: 13.5px; height: 13.5px; }
-    .ipa-copy .icon-done { display: none; color: var(--text); }
-    .ipa-copy.is-copied { border-color: rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.1); }
-    .ipa-copy.is-copied .icon-copy { display: none; }
-    .ipa-copy.is-copied .icon-done { display: block; }
-
-    /* Direct "Sign" button that opens Web Signer with the app pre-loaded */
-    .sign-direct {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      height: 32px;
-      padding: 0 11px;
-      border: 1px solid var(--line-strong);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.055);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 550;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    @media (hover: hover) {
-      .sign-direct:hover {
-        border-color: rgba(255, 255, 255, 0.28);
-        background: rgba(255, 255, 255, 0.11);
-      }
-    }
-    .sign-direct svg { width: 12.5px; height: 12.5px; color: var(--gold); }
-
-    /* Inline one-line "What's new" teaser above card footer links */
+    .app-foot { margin-top: auto; }
     .whats-new {
       display: flex;
-      align-items: center;
-      gap: 8px;
+      align-items: flex-start;
+      gap: 10px;
       width: 100%;
-      margin-top: 8px;
-      padding: 8px 11px;
-      border: 1px solid rgba(255, 255, 255, 0.075);
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.03);
+      padding: 14px 0;
+      border: 0;
+      border-top: 1px solid var(--line);
+      background: transparent;
       color: var(--text-2);
-      font-size: 12.75px;
-      line-height: 1.35;
+      font-size: 14px;
+      line-height: 1.45;
       text-align: left;
-      cursor: pointer;
     }
-    @media (hover: hover) {
-      .whats-new:hover {
-        border-color: rgba(255, 255, 255, 0.16);
-        background: rgba(255, 255, 255, 0.06);
-        color: var(--text);
-      }
-    }
-    .whats-new-tag {
-      flex: 0 0 auto;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-    }
+    .whats-new-tag { flex: 0 0 auto; color: var(--app-led); font-weight: 600; }
     .whats-new-text {
+      display: -webkit-box;
       flex: 1 1 auto;
       min-width: 0;
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
     }
-    .whats-new-arrow {
-      flex: 0 0 auto;
-      color: var(--text-3);
-      font-size: 15px;
-      line-height: 1;
-    }
+    .whats-new-text::first-letter { text-transform: uppercase; }
+    .whats-new-arrow { flex: 0 0 auto; color: var(--text-3); font-size: 17px; line-height: 1.2; }
+    .app-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-    /* Weightless card footer links */
-    .app-actions {
+    /* App source */
+    .source-section { margin-top: 16px; }
+    .source-panel {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-top: auto;
-      padding-top: 14px;
+      gap: 12px 24px;
+      padding: 14px 14px 14px 28px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
     }
-    .notes-button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: 30px;
-      padding: 0 11px;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--text-2);
-      font-size: 13.5px;
-      font-weight: 500;
-      white-space: nowrap;
-    }
-    @media (hover: hover) {
-      .notes-button:hover {
-        color: var(--text);
-        background: var(--surface-hover);
-      }
-    }
-    .notes-button svg { width: 13.5px; height: 13.5px; opacity: 0.78; }
-
-    /* Slim pill AppSource bar */
-    .source-section {
-      margin-top: 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .source {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      max-width: 640px;
-      height: 40px;
-      padding: 4px 4px 4px 14px;
-      gap: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      border-radius: 999px;
-      background: rgba(9, 19, 16, 0.78);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 24px rgba(0, 0, 0, 0.25);
-    }
-    .source-quick {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      margin-top: 10px;
-    }
-    .source-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 30px;
-      padding: 0 12px;
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      border-radius: 999px;
-      background: rgba(9, 19, 16, 0.72);
-      color: var(--text-2);
-      font-size: 12.75px;
-      font-weight: 550;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .source-chip img {
-      display: block;
-      width: 15px;
-      height: 15px;
-      border-radius: 4px;
-    }
-    .source-chip.is-nullsign {
-      border-color: rgba(20, 139, 244, 0.36);
-      background: rgba(20, 139, 244, 0.14);
-      color: #dbeafe;
-    }
-    @media (hover: hover) {
-      .source-chip:hover {
-        color: var(--text);
-        border-color: rgba(255, 255, 255, 0.24);
-        background: rgba(255, 255, 255, 0.09);
-      }
-      .source-chip.is-nullsign:hover {
-        border-color: rgba(56, 165, 255, 0.56);
-        background: rgba(20, 139, 244, 0.24);
-      }
-    }
-    .source-label {
-      flex: 0 0 auto;
-      color: var(--text-3);
-      font-size: 12.5px;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-    }
+    .source { display: flex; flex: 1 1 auto; align-items: center; gap: 12px; min-width: 0; }
+    .source-label { flex: 0 0 auto; font-size: 14.5px; font-weight: 600; }
     .source-url {
-      flex: 1 1 auto;
+      flex: 0 1 auto;
       min-width: 0;
       overflow: hidden;
       color: var(--text-2);
@@ -638,120 +326,36 @@
       white-space: nowrap;
       text-overflow: ellipsis;
     }
-    .copy-repo {
-      display: inline-flex;
-      flex: 0 0 auto;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: 30px;
-      padding: 0 12px;
-      border: 1px solid var(--line-strong);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 500;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    @media (hover: hover) {
-      .copy-repo:hover {
-        background: rgba(255, 255, 255, 0.11);
-        border-color: rgba(255, 255, 255, 0.22);
-      }
-    }
-    .copy-repo svg { width: 13px; height: 13px; color: var(--text-2); }
-    .copy-repo .icon-done { display: none; color: var(--text); }
-    .copy-repo.is-copied { background: rgba(255, 255, 255, 0.14); }
-    .copy-repo.is-copied .icon-copy { display: none; }
-    .copy-repo.is-copied .icon-done { display: block; }
-    .source-hint {
-      margin: 10px 0 0;
-      color: var(--text-3);
-      font-size: 13px;
-      line-height: 1.5;
-      text-align: center;
-      text-shadow: 0 1px 6px rgba(4, 10, 8, 0.95), 0 0 12px rgba(4, 10, 8, 0.8);
-    }
+    .copy-repo { flex: 0 0 auto; }
+    .source-quick { display: flex; flex: 0 0 auto; gap: 6px; }
+    .source-chip img { display: block; width: 17px; height: 17px; border-radius: 4px; }
+    .source-hint { margin: 14px 0 0; color: var(--text-3); font-size: 13.5px; line-height: 1.5; text-align: center; }
     .feed-status:not(:empty)::before { content: " "; }
 
-    /* Minimal elevated modals */
+    .site-footer { padding: 22px 0 30px; color: var(--text-3); font-size: 13px; text-align: center; }
+
+    /* Dialogs */
     .release-dialog {
       --dialog-height: min(820px, calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-      width: min(540px, 100% - 32px);
+      width: min(560px, 100% - 32px);
       max-width: none;
       max-height: var(--dialog-height);
-      margin: max(calc(20px + env(safe-area-inset-top)), calc((100dvh - var(--dialog-height)) / 2)) auto auto;
+      margin: auto;
       padding: 0;
       overflow: hidden;
       border: 1px solid var(--line-strong);
-      border-radius: 20px;
+      border-radius: 14px;
       color: var(--text);
-      /* The same frosted dark glass as the cards: snowfall and night sky show through. */
-      background: linear-gradient(180deg, rgba(11, 24, 20, 0.72) 0%, rgba(7, 15, 13, 0.8) 100%);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
-    }
-    /* With a full window open, the page's own content steps back. Quick-info
-       bubbles keep the site softly visible behind them like an app popover. */
-    :is(.site-top, .site-footer, main.wrap > :not(dialog)) { transition: opacity 0.2s ease; }
-    body:has(dialog[open]:not(.quick-bubble)) :is(.site-top, .site-footer, main.wrap > :not(dialog)) { opacity: 0; }
-    .release-dialog[open] {
-      animation: dialog-in 0.18s cubic-bezier(.2, .8, .2, 1);
-    }
-    .release-dialog::backdrop {
-      background: rgba(0, 0, 0, 0.18);
+      background: var(--panel);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
     }
     .release-dialog.quick-bubble {
-      --dialog-height: min(540px, calc(74dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-      width: min(440px, calc(100% - 32px));
-      margin: auto;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 26px;
-      background: linear-gradient(180deg, rgba(15, 31, 26, 0.95) 0%, rgba(9, 19, 16, 0.97) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 64px rgba(0, 0, 0, 0.62);
+      --dialog-height: min(600px, calc(80dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+      width: min(480px, 100% - 32px);
     }
-    .release-dialog.quick-bubble[open] {
-      animation: bubble-pop 0.24s cubic-bezier(.22, 1.15, .36, 1);
-    }
-    .release-dialog.quick-bubble::backdrop {
-      background: rgba(3, 8, 6, 0.54);
-      -webkit-backdrop-filter: blur(4px);
-      backdrop-filter: blur(4px);
-    }
-    .quick-bubble .dialog-head {
-      padding: 15px 18px 12px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    }
-    .bubble-title {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      min-width: 0;
-    }
-    .bubble-icon {
-      display: block;
-      flex: 0 0 auto;
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-    }
-    .quick-bubble .dialog-kicker { font-size: 12px; }
-    .quick-bubble .dialog-head h2 { font-size: 17px; line-height: 1.2; }
-    .quick-bubble .dialog-content { padding: 14px 18px 18px; }
-    .quick-bubble .dialog-intro { font-size: 13.75px; line-height: 1.5; }
-    .quick-bubble .release-build { margin-top: 14px; }
-    .quick-bubble .release-list li { font-size: 14px; line-height: 1.54; }
-    .quick-bubble .release-list li + li { margin-top: 7px; }
-    .quick-bubble .feature { padding: 11px 0 12px; }
-    .quick-bubble .feature h3 { font-size: 14.5px; }
-    .quick-bubble .feature p { font-size: 13.75px; line-height: 1.52; }
-    @keyframes bubble-pop {
-      0% { opacity: 0; transform: translateY(10px) scale(0.92); }
-      65% { opacity: 1; transform: translateY(-1px) scale(1.012); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
-    }
+    .release-dialog[open] { animation: dialog-in 0.18s cubic-bezier(.2, .8, .2, 1); }
+    .release-dialog::backdrop { background: rgba(6, 7, 8, 0.72); }
+    @keyframes dialog-in { from { opacity: 0; transform: translateY(8px); } }
     .dialog-body {
       display: flex;
       flex-direction: column;
@@ -764,657 +368,140 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding: 18px 22px 15px;
+      padding: 18px 22px 16px;
+      border-bottom: 1px solid var(--line);
     }
+    .bubble-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .bubble-icon { display: block; flex: 0 0 auto; width: 38px; height: 38px; border-radius: 9px; }
+    .dialog-kicker { margin: 0; color: var(--text-3); font-size: 13px; line-height: 1.4; }
+    .dialog-head h2 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; }
+    .dialog-head h2:focus { outline: none; }
+    .dialog-close {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 0;
+      border-radius: 8px;
+      color: var(--text-2);
+      background: var(--raised);
+    }
+    .dialog-close svg { width: 15px; height: 15px; }
     .dialog-content {
       min-height: 0;
       overflow: auto;
       padding: 18px 22px 24px;
       overscroll-behavior: none contain;
       scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+      scrollbar-color: var(--line-strong) transparent;
     }
-    .dialog-kicker {
-      margin: 0 0 2px;
-      color: var(--text-3);
-      font-size: 13px;
-      font-weight: 500;
-    }
-    .dialog-head h2 {
-      margin: 0;
-      font-size: 19px;
-      font-weight: 650;
-    }
-    .dialog-head h2:focus { outline: none; }
-    .dialog-close {
-      display: grid;
-      width: 32px;
-      height: 32px;
-      flex: 0 0 auto;
-      place-items: center;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      color: var(--text-2);
-      background: transparent;
-      cursor: pointer;
-    }
-    @media (hover: hover) {
-      .dialog-close:hover {
-        color: var(--text);
-        border-color: var(--line-strong);
-        background: var(--surface-hover);
-      }
-    }
-    .dialog-close svg { width: 14px; height: 14px; }
-    .dialog-intro {
-      margin: 0;
-      color: var(--text-2);
-      font-size: 14.75px;
-      line-height: 1.6;
-    }
+    .dialog-intro { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.6; }
 
     /* Release notes */
-    .release-build {
-      margin-top: 24px;
-    }
-    .release-build-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 6px 12px;
-    }
-    .release-build-head h3 {
-      margin: 0;
-      font-size: 15.5px;
-      font-weight: 600;
-    }
-    .release-build-version {
-      color: var(--text-2);
-      font: 500 13px var(--sans);
-      font-variant-numeric: tabular-nums;
-    }
-    .release-build-info {
-      margin: 2px 0 0;
-      color: var(--text-3);
-      font-size: 13px;
-      line-height: 1.5;
-    }
-    .release-header {
-      margin: 14px 0 0;
-      text-align: center;
-      color: var(--text);
-      font-size: 15.5px;
-      font-weight: 600;
-      line-height: 1.5;
-    }
-    .release-list {
-      margin: 12px 0 0;
-      padding: 0;
-      list-style: none;
-    }
-    .release-list li {
-      position: relative;
-      padding-left: 15px;
-      color: #d4d4d8;
-      font-size: 14.75px;
-      line-height: 1.62;
-    }
+    .release-build { margin-top: 20px; }
+    .release-build-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+    .release-build-head h3 { margin: 0; font-size: 15.5px; font-weight: 600; }
+    .release-build-version { color: var(--text-2); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+    .release-build-info { margin: 2px 0 0; color: var(--text-3); font-size: 13px; line-height: 1.5; }
+    .release-header { margin: 14px 0 0; font-size: 15.5px; font-weight: 600; line-height: 1.5; }
+    .release-list { margin: 12px 0 0; padding: 0; list-style: none; }
+    .release-list li { position: relative; padding-left: 18px; color: var(--text); font-size: 14.75px; line-height: 1.58; }
     .release-list li::before {
       content: "";
       position: absolute;
-      top: 0.68em;
-      left: 2px;
-      width: 4px;
-      height: 4px;
+      top: 0.58em;
+      left: 1px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
-      background: var(--text-3);
+      background: var(--app-led);
     }
     .release-list li + li { margin-top: 9px; }
     .notes-pending { margin: 14px 0 0; color: var(--text-2); font-size: 14.75px; line-height: 1.6; }
 
     /* Features */
-    .feature-list { margin-top: 2px; }
-    .feature {
-      padding: 14px 0 15px;
-    }
-    .feature:first-child { padding-top: 0; }
-    .feature:last-child { padding-bottom: 0; }
-    .feature h3 {
-      margin: 0 0 4px;
-      color: var(--text);
-      font-size: 15px;
-      font-weight: 600;
-    }
-    .feature p {
-      margin: 0;
-      color: var(--text-2);
-      font-size: 14.5px;
-      line-height: 1.6;
-    }
+    .feature + .feature { margin-top: 20px; }
+    .feature h3 { margin: 0 0 4px; font-size: 15.5px; font-weight: 600; }
+    .feature p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.6; }
 
-    /* Apple TV guide */
+    /* Guides */
     .install-needs {
       margin: 0;
-      padding: 12px 14px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.025);
+      padding: 13px 15px;
+      border-radius: 8px;
+      background: var(--raised);
       color: var(--text-2);
       font-size: 14px;
       line-height: 1.6;
     }
     .install-needs strong { color: var(--text); font-weight: 600; }
-    .install-steps {
-      padding-left: 20px;
-      margin: 16px 0;
-    }
-    .install-steps li {
-      padding-left: 4px;
-      margin: 0 0 14px;
-      color: var(--text-2);
-      font-size: 14.5px;
-      line-height: 1.6;
-    }
-    .install-steps li::marker { color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
-    .install-steps strong { display: block; margin-bottom: 2px; color: var(--text); font-weight: 600; }
+    .install-steps { padding-left: 22px; margin: 18px 0; }
+    .install-steps li { padding-left: 4px; margin: 0 0 14px; color: var(--text-2); font-size: 14.5px; line-height: 1.6; }
+    .install-steps li::marker { color: var(--app-led); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .install-steps strong { display: block; margin-bottom: 1px; color: var(--text); font-weight: 600; }
     .install-steps p strong { display: inline; margin: 0; }
     .install-steps p { margin: 0; }
-    .guide-note {
-      margin: 14px 0 0;
-      color: var(--text-3);
-      font-size: 13px;
-      line-height: 1.6;
-    }
-    .guide-note a,
-    .install-needs a,
-    .install-trouble a {
-      color: var(--text);
-      text-underline-offset: 3px;
-    }
-    .install-trouble {
-      margin-top: 10px;
-    }
+    .guide-note { margin: 16px 0 0; color: var(--text-3); font-size: 13px; line-height: 1.6; }
+    .guide-note a, .install-needs a, .install-trouble a { color: var(--text); text-underline-offset: 3px; }
+    .install-trouble { border-top: 1px solid var(--line); }
     .help-toggle {
       display: flex;
       align-items: center;
-      padding: 10px 2px;
+      min-height: 46px;
       gap: 10px;
       list-style: none;
       color: var(--text);
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
+      font-size: 14.5px;
+      font-weight: 550;
     }
-    .help-toggle::after {
-      content: "+";
-      margin-left: auto;
-      color: var(--text-3);
-      font: 500 17px/1 var(--sans);
-    }
+    .help-toggle::-webkit-details-marker { display: none; }
+    .help-toggle::after { content: "+"; margin-left: auto; color: var(--text-3); font: 500 18px/1 var(--sans); }
     .install-trouble[open] > .help-toggle::after { content: "−"; }
-    .install-trouble p {
-      margin: 0 0 10px;
-      color: var(--text-2);
-      font-size: 14px;
-      line-height: 1.6;
-    }
+    .install-trouble p { margin: 0 0 10px; color: var(--text-2); font-size: 14px; line-height: 1.6; }
+    .pwa-btn { height: 40px; margin-bottom: 16px; background: var(--text); color: var(--page); }
+    .pwa-btn svg { width: 15px; height: 15px; }
+    .pwa-device:first-child { border-top: 0; }
+    .pwa-device .install-steps { margin: 0 0 14px; }
+    .pwa-device .install-steps li { margin-bottom: 8px; }
+    #install-webapp .dialog-content { padding-top: 10px; padding-bottom: 12px; }
+    #pwa-install { margin-top: 8px; }
 
-    /* Web Signer modal */
-    #web-signer {
-      background: linear-gradient(180deg, rgba(11, 24, 20, 0.72) 0%, rgba(7, 15, 13, 0.8) 100%);
-    }
-    /* One height for both tabs. The signer reports its own height, so the
-       sheet grew for Tutorial and shrank for Signer, and its edge jumped
-       with every switch; now each tab scrolls inside the same frame. */
-    #web-signer[open] { height: var(--dialog-height); }
+    /* Web signer: one height for both its tabs, so the frame's edge doesn't
+       jump when the signer reports a new height. */
+    #web-signer[open] { height: var(--dialog-height); animation: none; }
     #web-signer .dialog-body { height: 100%; max-height: none; }
     #web-signer .dialog-content { flex: 1 1 auto; scrollbar-gutter: stable; }
-    .signer-frame {
-      display: block;
-      width: 100%;
-      height: 640px;
-      border: 0;
-      background: transparent;
-    }
+    .signer-frame { display: block; width: 100%; height: 640px; border: 0; background: transparent; }
     /* Lay out the lightweight form before the first tap, without exposing it. */
     #web-signer:not([open]) { display: block; visibility: hidden; pointer-events: none; position: fixed; inset: 0; margin: auto; }
-    #web-signer[open] { animation: none; }
 
-    /* Minimal footer with seasonal theme switcher */
-    .site-footer {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 18px 0 28px;
-      color: var(--text-3);
-      font-size: 13px;
-      text-align: center;
-      text-shadow: 0 1px 6px rgba(4, 10, 8, 0.95), 0 0 12px rgba(4, 10, 8, 0.8);
-    }
-    .theme-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      height: 26px;
-      padding: 0 10px;
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      border-radius: 999px;
-      background: rgba(9, 19, 16, 0.7);
-      color: var(--text-2);
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      text-shadow: none;
-    }
-    @media (hover: hover) {
-      .theme-toggle:hover {
-        color: var(--text);
-        border-color: rgba(255, 255, 255, 0.22);
-        background: rgba(255, 255, 255, 0.08);
-      }
-    }
+    body:has(.release-dialog[open]) { overflow: hidden; }
 
-    /* Compact install web-app pill at the top of the page */
-    .pwa-banner {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      margin: 12px auto 6px;
-      padding: 3px 4px 3px 3px;
-      border: 1px solid var(--line-strong);
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(13, 28, 23, 0.72) 0%, rgba(8, 17, 14, 0.78) 100%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 20px rgba(0, 0, 0, 0.28);
-    }
-    .pwa-banner[hidden] { display: none; }
-    .pwa-banner:not([hidden]) + .hero { margin-top: clamp(6px, 1.5vw, 12px); margin-bottom: clamp(44px, 5vw, 54px); }
-    .pwa-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: 28px;
-      padding: 0 12px;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 550;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .pwa-btn svg { width: 14px; height: 14px; color: #f8c652; overflow: hidden; }
-    .pwa-btn.is-primary svg { color: #fff; }
-    .pwa-arrow {
-      animation: pwa-arrow-dl 2.1s cubic-bezier(.4, 0, .2, 1) infinite;
-      will-change: transform, opacity;
-    }
-    .pwa-tray {
-      transform-origin: 12px 20px;
-      animation: pwa-tray-glint 2.1s ease-in-out infinite;
-    }
-    @keyframes pwa-arrow-dl {
-      0%, 38% { opacity: 1; transform: translateY(0); }
-      58% { opacity: 1; transform: translateY(2.5px); }
-      74% { opacity: 0; transform: translateY(8px); }
-      78% { opacity: 0; transform: translateY(-9px); }
-      94%, 100% { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes pwa-tray-glint {
-      0%, 48%, 90%, 100% { opacity: 0.72; }
-      68% { opacity: 1; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .pwa-arrow, .pwa-tray { animation: none; opacity: 1; transform: none; }
-    }
-    .pwa-btn.is-primary {
-      height: 34px;
-      padding: 0 16px;
-      margin-bottom: 12px;
-      border: 1px solid rgba(255, 224, 228, 0.28);
-      background: linear-gradient(90deg, #b91c34, #dc2638, #e63950);
-      color: #fff;
-      font-size: 13.5px;
-      font-weight: 600;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 14px rgba(220, 38, 56, 0.3);
-    }
-    .pwa-btn.is-primary svg { color: #fff; }
-    .pwa-btn[hidden] { display: none; }
-    .pwa-dismiss {
-      display: grid;
-      place-items: center;
-      width: 24px;
-      height: 24px;
-      padding: 0;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--text-3);
-      cursor: pointer;
-    }
-    .pwa-dismiss svg { width: 12px; height: 12px; }
-    @media (hover: hover) {
-      .pwa-btn:hover { background: var(--surface-hover); }
-      .pwa-btn.is-primary:hover { filter: brightness(1.1); }
-      .pwa-dismiss:hover { color: var(--text); background: var(--surface-hover); }
-    }
-    .pwa-devices { margin-top: 8px; }
-    .pwa-device {
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      background: rgba(255, 255, 255, 0.025);
-      padding: 0 14px;
-    }
-    .pwa-device + .pwa-device { margin-top: 8px; }
-    .pwa-device > .help-toggle { padding: 12px 0; font-size: 14.5px; }
-    .pwa-device .install-steps { margin: 2px 0 14px; }
-    .pwa-device .install-steps li { margin-bottom: 8px; }
-    .pwa-device .install-steps li:last-child { margin-bottom: 0; }
-
-    /* Darker Christmas night backdrop: deep evergreen night sky with subtle
-       cranberry & warm candlelight glows, distant stars, and dark pine treeline */
-    .grid-field {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      contain: layout style paint;
-      pointer-events: none;
-      background:
-        radial-gradient(64% 48% at 86% 6%, rgba(142, 22, 36, 0.19) 0%, rgba(92, 16, 26, 0.08) 42%, transparent 74%),
-        radial-gradient(56% 42% at 14% 12%, rgba(16, 86, 56, 0.22) 0%, rgba(10, 54, 36, 0.09) 45%, transparent 76%),
-        radial-gradient(52% 36% at 50% 2%, rgba(212, 156, 62, 0.08) 0%, transparent 66%),
-        radial-gradient(92% 52% at 50% 98%, rgba(14, 72, 48, 0.26) 0%, rgba(8, 38, 26, 0.12) 48%, transparent 80%),
-        linear-gradient(180deg, #040809 0%, #060e0c 46%, #081511 100%);
-    }
-    .grid-field::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-      background-repeat: repeat;
-      background-size: 360px 360px;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='28' cy='42' r='.9' opacity='.34'/%3E%3Ccircle cx='96' cy='24' r='.65' opacity='.24'/%3E%3Ccircle cx='164' cy='78' r='1.1' opacity='.42'/%3E%3Ccircle cx='242' cy='34' r='.75' opacity='.28'/%3E%3Ccircle cx='318' cy='62' r='.95' opacity='.36'/%3E%3Ccircle cx='54' cy='138' r='.7' opacity='.22'/%3E%3Ccircle cx='132' cy='166' r='.85' opacity='.3'/%3E%3Ccircle cx='208' cy='124' r='.65' opacity='.22'/%3E%3Ccircle cx='286' cy='154' r='1.05' opacity='.38'/%3E%3Ccircle cx='344' cy='188' r='.7' opacity='.24'/%3E%3Ccircle cx='42' cy='246' r='.8' opacity='.26'/%3E%3Ccircle cx='118' cy='282' r='.65' opacity='.2'/%3E%3Ccircle cx='192' cy='234' r='.9' opacity='.3'/%3E%3Ccircle cx='264' cy='296' r='.7' opacity='.22'/%3E%3Ccircle cx='326' cy='264' r='.85' opacity='.28'/%3E%3Ccircle cx='78' cy='324' r='.75' opacity='.24'/%3E%3C/g%3E%3Cg fill='%23ffd996'%3E%3Ccircle cx='66' cy='68' r='1.05' opacity='.32'/%3E%3Ccircle cx='224' cy='86' r='.9' opacity='.28'/%3E%3Ccircle cx='302' cy='112' r='1.15' opacity='.34'/%3E%3Ccircle cx='148' cy='212' r='.95' opacity='.26'/%3E%3Ccircle cx='274' cy='228' r='1' opacity='.28'/%3E%3C/g%3E%3C/svg%3E");
-      -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 48%, transparent 82%);
-      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.55) 48%, transparent 82%);
-    }
-    .trees {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 0;
-      width: 100%;
-      height: 220px;
-      pointer-events: none;
-    }
-    @media (max-width: 600px) { .trees { height: 165px; } }
-    @media print { .trees { display: none; } }
-    main.wrap, .site-footer { position: relative; z-index: 1; }
-
-    /* Winter: snow falls behind the page, settles on the cards and drifts
-       up along the bottom; card edges frost over. Remove this block, the
-       .snowfall canvas and the snow script to go back to the classic look
-       (saved as the classic-layout branch). */
-    .snowfall {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-    .snow-cap {
-      position: absolute;
-      left: -1px;
-      z-index: 2;
-      pointer-events: none;
-    }
-    @media print { .snowfall, .snow-cap { display: none; } }
-    .app, .source { position: relative; isolation: isolate; }
-    .app::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-radius: inherit;
-      pointer-events: none;
-      background: radial-gradient(240px 140px at 0 0, rgba(255, 255, 255, 0.05), transparent 72%);
-    }
-    #lineup::before {
-      background: radial-gradient(260px 150px at 0 0, rgba(230, 57, 80, 0.12), transparent 72%);
-    }
-    #nullsign::before {
-      background: radial-gradient(260px 150px at 0 0, rgba(20, 139, 244, 0.13), transparent 72%);
-    }
-    /* Keep the source bar & footer clear of the decorated trees along the bottom in Holiday mode. */
-    html:not([data-theme="classic"]) body .site-footer { padding-bottom: 116px; }
-    @media (max-width: 600px) {
-      html:not([data-theme="classic"]) body .site-footer { padding-bottom: 96px; }
-    }
-
-    /* Classic year-round dark theme (auto outside December, or selectable via footer pill) */
-    html[data-theme="classic"] {
-      --bg: #080a0f;
-      --surface-elevated: #111520;
-      --focus: rgba(56, 189, 248, 0.8);
-      --holly: #60a5fa;
-      --gold: #c084fc;
-      --pine: #34d399;
-      --frost: #f472b6;
-    }
-    html[data-theme="classic"] .site-top { background: rgba(8, 10, 15, 0.8); }
-    html[data-theme="classic"] .grid-field {
-      background:
-        radial-gradient(62% 46% at 86% 6%, rgba(59, 130, 246, 0.16) 0%, transparent 72%),
-        radial-gradient(56% 42% at 14% 14%, rgba(139, 92, 246, 0.14) 0%, transparent 74%),
-        radial-gradient(80% 48% at 50% 100%, rgba(30, 64, 175, 0.14) 0%, transparent 78%),
-        linear-gradient(180deg, #07090e 0%, #0a0d14 55%, #0c1019 100%);
-    }
-    html[data-theme="classic"] .app {
-      background: linear-gradient(180deg, rgba(17, 21, 32, 0.84) 0%, rgba(11, 14, 22, 0.92) 100%);
-    }
-    html[data-theme="classic"] .source,
-    html[data-theme="classic"] .source-chip,
-    html[data-theme="classic"] .theme-toggle,
-    html[data-theme="classic"] .pwa-banner {
-      background: rgba(14, 18, 28, 0.8);
-    }
-    html[data-theme="classic"] .release-dialog,
-    html[data-theme="classic"] #web-signer {
-      background: linear-gradient(180deg, rgba(17, 21, 32, 0.92) 0%, rgba(11, 14, 22, 0.96) 100%);
-    }
-    html[data-theme="classic"] .download,
-    html[data-theme="classic"] .pwa-btn.is-primary {
-      border-color: rgba(191, 219, 254, 0.28);
-      background: linear-gradient(90deg, #1d4ed8, #2563eb, #3b82f6, #1e40af, #1d4ed8) 0% 50% / 300% 100% repeat-x;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 16px rgba(37, 99, 235, 0.34);
-    }
-    html[data-theme="classic"] .trees,
-    html[data-theme="classic"] .snowfall,
-    html[data-theme="classic"] .lights,
-    html[data-theme="classic"] .snow-cap,
-    html[data-theme="classic"] .null-mascot { display: none !important; }
-    html[data-theme="classic"] #lineup { margin-top: 0; }
-    html[data-theme="classic"] .hero { margin-bottom: clamp(24px, 4vw, 36px); }
-    /* Null snowman nestled right into the snow cap on top of Lineup's card */
-    .null-mascot {
-      position: absolute;
-      left: 32px;
-      bottom: calc(100% + 1px);
-      z-index: 1;
-      display: flex;
-      align-items: flex-start;
-      pointer-events: none;
-    }
-    .null-snowman-wrap {
-      position: relative;
-      flex: 0 0 auto;
-      width: 72px;
-      height: 86px;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      cursor: pointer;
-      pointer-events: auto;
-      transform-origin: 50% 94%;
-      animation: snowman-sway 5.5s ease-in-out infinite;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .null-snowman-wrap.is-hop { animation: snowman-hop 0.42s cubic-bezier(.22, 1.3, .36, 1); }
-    .null-snowman-img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
-    }
-    .null-glint {
-      position: absolute;
-      left: 50%;
-      top: 70%;
-      width: 11px;
-      height: 11px;
-      pointer-events: none;
-      background: radial-gradient(circle, #fff 0%, rgba(255, 226, 230, 0.9) 24%, transparent 64%);
-      transform: translate(-50%, -50%) scale(0);
-      opacity: 0;
-      animation: chain-glint 4.4s ease-in-out infinite;
-    }
-    .null-glint::before,
-    .null-glint::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      background: linear-gradient(90deg, transparent, #fff, transparent);
-      transform: translate(-50%, -50%);
-    }
-    .null-glint::before { width: 11px; height: 1.5px; }
-    .null-glint::after { width: 1.5px; height: 11px; background: linear-gradient(180deg, transparent, #fff, transparent); }
-    @keyframes snowman-sway {
-      0%, 100% { transform: rotate(-1.2deg); }
-      50% { transform: rotate(1.2deg); }
-    }
-    @keyframes snowman-hop {
-      0% { transform: translateY(0) scale(1); }
-      40% { transform: translateY(-7px) scale(1.04, 0.96); }
-      75% { transform: translateY(1px) scale(0.98, 1.02); }
-      100% { transform: translateY(0) scale(1); }
-    }
-    @keyframes chain-glint {
-      0%, 74%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(0deg); }
-      84% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(22deg); }
-      92% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(45deg); }
-    }
-    @media (max-width: 800px) {
-      #lineup { margin-top: 24px; }
-    }
-    @media (max-width: 600px) {
-      #lineup { margin-top: 22px; }
-      .null-mascot { left: 26px; bottom: calc(100% + 1px); }
-      .null-snowman-wrap { width: 60px; height: 72px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .null-snowman-wrap, .null-glint { animation: none; }
-    }
-    @media print { .null-mascot { display: none; } }
-    /* A string of C9 bulbs along the top bar and down both sides. */
-    .lights {
-      position: fixed;
-      inset: 0;
-      z-index: 31;
-      width: 100%;
-      height: 100%;
-      contain: layout style paint;
-      pointer-events: none;
-    }
-    @media print { .lights { display: none; } }
-
-    /* Hero: a word typed, held, taken back, and the next one typed */
-    .hero {
-      text-align: center;
-      margin: clamp(8px, 3vw, 24px) auto clamp(44px, 5vw, 54px);
-      max-width: 760px;
-    }
-    .hero-title {
-      margin: 0;
-      font-family: var(--dots);
-      font-weight: 800;
-      font-size: clamp(31px, 7.4vw, 58px);
-      line-height: 1.12;
-      letter-spacing: -0.01em;
-      color: var(--text);
-    }
-    .typed-word {
-      background: linear-gradient(90deg, var(--blend-a), var(--blend-b) 55%, var(--blend-c)) 0 0 / var(--word-span, 100%) 100% no-repeat;
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      animation: blend-drift 16s linear infinite;
-    }
-    /* A letter lands at once, like a key press; the line then drifts back
-       to centre instead of jumping there. */
-    .typed-line { display: inline-block; white-space: nowrap; }
-    @keyframes blend-drift {
-      0%, 100% { --blend-a: var(--holly); --blend-b: var(--gold); --blend-c: var(--pine); }
-      25% { --blend-a: var(--gold); --blend-b: var(--pine); --blend-c: var(--frost); }
-      50% { --blend-a: var(--pine); --blend-b: var(--frost); --blend-c: var(--holly); }
-      75% { --blend-a: var(--frost); --blend-b: var(--holly); --blend-c: var(--gold); }
-    }
-    /* A tile is three buttons wide; -150% moves it exactly one tile. */
-    @keyframes button-flow { to { background-position: -150% 50%; } }
-    @media (prefers-reduced-motion: reduce) { .typed-word, .download { animation: none; } }
-    .typed-caret {
-      display: inline-block;
-      width: 3px;
-      height: 0.92em;
-      margin: 0 0.14em 0 0.06em;
-      vertical-align: -0.1em;
-      border-radius: 2px;
-      background: linear-gradient(to bottom, var(--gold), var(--holly));
-      box-shadow: 0 0 12px rgba(248, 198, 82, 0.55);
-      animation: caret-blink 1.05s steps(1) infinite;
-    }
-    .typed-line.is-typing .typed-caret { animation: none; opacity: 1; }
-    @keyframes caret-blink { 50% { opacity: 0; } }
-    .hero-sub {
-      margin: 14px auto 0;
-      max-width: 560px;
-      color: var(--text-2);
-      font-size: clamp(15.5px, 2.4vw, 18px);
-      line-height: 1.55;
-    }
-
-    /* Motion */
-    [data-project-card] { animation: card-in 0.42s cubic-bezier(.2, .8, .2, 1) backwards; }
-    [data-project-card] + [data-project-card] { animation-delay: 0.05s; }
-    @keyframes card-in { from { opacity: 0; transform: translateY(6px); } }
-    @keyframes dialog-in { from { opacity: 0; transform: translateY(6px) scale(0.99); } }
-
-    /* Tactile press feedback */
-    :is(.download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss) {
+    /* Press, hover and focus */
+    :is(.download, .sign-direct, .ipa-copy, .notes-button, .nav-button, .whats-new, .copy-repo, .source-chip, .dialog-close, .float-mark, .help-toggle, .pwa-btn) {
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
       cursor: pointer;
-      transition: transform 0.12s cubic-bezier(.2, .8, .2, 1), background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+      transition: transform 0.12s cubic-bezier(.2, .8, .2, 1), background-color 0.14s ease, color 0.14s ease, filter 0.14s ease;
     }
-    :is(.download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss):is(.is-pointer-pressed, .is-key-pressed) {
-      transform: scale(0.96);
+    :is(.download, .sign-direct, .ipa-copy, .notes-button, .nav-button, .copy-repo, .source-chip, .dialog-close, .float-mark, .pwa-btn):is(.is-pointer-pressed, .is-key-pressed) {
+      transform: scale(0.97);
       transition-duration: 0.04s;
     }
-    :is(.download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss):focus-visible {
-      outline: 2px solid var(--focus);
+    :is(.download, .sign-direct, .ipa-copy, .notes-button, .nav-button, .whats-new, .copy-repo, .source-chip, .dialog-close, .float-mark, .help-toggle, .pwa-btn):focus-visible {
+      outline: 2px solid var(--text);
       outline-offset: 2px;
     }
+    @media (hover: hover) {
+      :is(.sign-direct, .ipa-copy, .notes-button, .copy-repo, .source-chip, .dialog-close):hover { background: var(--raised-hover); }
+      .nav-button:hover { background: var(--raised); color: var(--text); }
+      .whats-new:hover { color: var(--text); }
+      :is(.download, .pwa-btn):hover { filter: brightness(1.12); }
+    }
 
-    body:has(.release-dialog[open]) { overflow: hidden; }
-
-    /* Subtle status pill toast */
+    /* Status toast */
     .action-status {
       position: fixed;
       left: 50%;
@@ -1423,165 +510,103 @@
       width: max-content;
       max-width: calc(100% - 32px);
       margin: 0;
-      padding: 8px 14px;
-      border: 1px solid var(--line-strong);
-      border-radius: 999px;
-      color: var(--text);
-      background: rgba(8, 17, 14, 0.92);
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      padding: 9px 15px;
+      border-radius: 8px;
+      color: var(--page);
+      background: var(--text);
       font-size: 13.5px;
-      font-weight: 500;
+      font-weight: 550;
       text-align: center;
       pointer-events: none;
       opacity: 0;
       transform: translate(-50%, 8px);
       transition: opacity 0.16s ease, transform 0.16s ease;
     }
-    .action-status.is-visible {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
+    .action-status.is-visible { opacity: 1; transform: translate(-50%, 0); }
 
-    /* Responsive tablet & mobile */
-    @media (max-width: 800px) {
-      main.wrap { justify-content: flex-start; padding: 14px 0 14px; }
-      .apps { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    @media (max-width: 1000px) {
+      /* Two bays still fit, but not a build on one line. */
+      .build { flex-wrap: wrap; }
+      .build-info { flex: 1 1 0; }
+      .build-actions { flex: 1 0 100%; }
+      .build-actions > :is(.download, .sign-direct) { flex: 1 1 0; }
+      .builds { gap: 20px; }
+      .source-panel { flex-direction: column; align-items: stretch; padding: 16px; }
+      .source-url { flex: 1 1 auto; }
+      .source-chip { flex: 1 1 auto; }
+    }
+    @media (max-width: 720px) {
+      .apps { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 600px) {
-      .wrap,
-      .site-top-inner { width: calc(100% - 28px); }
-      .site-top-inner { height: 48px; }
-      .site-top .signer-launch,
-      .menu-toggle { padding: 0 9px; gap: 6px; font-size: 13.5px; }
-      .app { padding: 14px 15px 10px; border-radius: 16px; }
-      .app-head { gap: 12px; }
-      .app-icon { width: 42px; height: 42px; border-radius: 11px; }
-      .app-name { font-size: 17.5px; }
-      .app-kind { font-size: 13px; }
-      .app-summary {
-        margin-top: 9px;
-        font-size: 13.75px;
-        line-height: 1.45;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        overflow: hidden;
-      }
-      .builds { margin-top: 11px; }
-      .build { gap: 10px; padding: 9px 0; }
-      .build h3 { font-size: 14.5px; }
-      .build-meta { flex-direction: column; gap: 0; margin-top: 1px; }
-      .build-meta .sep { display: none; }
-      .build-meta .build-number, .build-meta time { font-size: 12px; line-height: 1.35; }
-      .download { height: 31px; padding: 0 11px; font-size: 13px; }
-      .sign-direct { height: 31px; padding: 0 9px; font-size: 12.5px; }
-      .ipa-copy { width: 31px; height: 31px; }
-      .whats-new { padding: 7px 10px; font-size: 12.25px; }
-      .app-actions { padding-top: 8px; }
-      .notes-button { height: 28px; font-size: 13px; }
-      .source-section { margin-top: 12px; }
-      .source { height: 36px; padding: 3px 3px 3px 11px; gap: 8px; }
-      .source-label { font-size: 11.5px; }
-      .source-url { font-size: 12px; }
-      .copy-repo { height: 28px; padding: 0 10px; font-size: 12.5px; }
-      .source-chip { height: 28px; padding: 0 10px; font-size: 12px; }
-      .source-hint { margin-top: 8px; font-size: 12.25px; }
-      .site-footer { padding: 12px 0 22px; }
-      .pwa-banner { margin: 8px auto 2px; }
-      .pwa-banner:not([hidden]) + .hero { margin-top: 2px; margin-bottom: 42px; }
-      .hero { margin: 6px auto 42px; }
-      .pwa-btn { height: 26px; padding: 0 10px; font-size: 12.5px; }
+      :root { --gutter: 14px; --top: 50px; }
+      main.wrap { padding-top: 14px; }
+      .site-nav-actions { gap: 0; margin-right: -9px; }
+      .nav-button { padding: 0 9px; }
+      .app { padding: 20px 18px 18px; }
+      .app-head { gap: 13px; }
+      .app-icon { width: 48px; height: 48px; border-radius: 11px; }
+      .app-name { font-size: 22px; }
+      .app-summary { margin-top: 14px; font-size: 14.5px; line-height: 1.55; }
+      .builds { margin: 18px 0 20px; }
+      .download, .sign-direct, .ipa-copy, .notes-button, .source-chip { height: 42px; }
+      .ipa-copy { width: 42px; }
+      .source-section { margin-top: 14px; }
+      .source-quick { flex-wrap: wrap; }
+      .source-chip.is-nullsign { flex-basis: 100%; }
       .release-dialog {
         --dialog-height: calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         width: calc(100% - 16px);
         margin: calc(10px + env(safe-area-inset-top)) auto calc(8px + env(safe-area-inset-bottom));
-        border-radius: 20px;
       }
-      .release-dialog[open] { animation-name: sheet-in; }
-      .release-dialog.quick-bubble {
-        --dialog-height: min(520px, calc(70dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-        width: calc(100% - 32px);
-        margin: auto;
-        border-radius: 26px;
-      }
-      .release-dialog.quick-bubble[open] { animation-name: bubble-pop; }
-      .dialog-head { padding: 16px 18px 13px; }
-      .dialog-content { padding: 14px 18px calc(22px + env(safe-area-inset-bottom)); }
-      .quick-bubble .dialog-head { padding: 14px 16px 11px; }
-      .quick-bubble .dialog-content { padding: 13px 16px 18px; }
+      .release-dialog.quick-bubble { width: calc(100% - 28px); margin: auto; }
+      .dialog-head { padding: 15px 18px 13px; }
+      .dialog-content { padding: 16px 18px calc(22px + env(safe-area-inset-bottom)); }
     }
     @media (max-width: 390px) {
       .brand-word { display: none; }
     }
-    @keyframes sheet-in { from { opacity: 0; transform: translateY(20px); } }
 
     @media (prefers-reduced-motion: reduce) {
-      html, body { scroll-behavior: auto; }
+      html { scroll-behavior: auto; }
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
       }
-      [data-project-card] { animation: none; }
     }
     @media (display-mode: standalone) {
       html, body { overscroll-behavior-y: none; }
-      .pwa-banner { display: none; }
+      #pwa-banner { display: none; }
     }
     @media print {
-      .site-top, .pwa-banner { display: none; }
+      .site-top, .wall { display: none; }
     }
   </style>
 </head>
 <body>
   <header class="site-top">
-    <div class="site-top-inner">
+    <div class="site-top-inner wrap">
       <a class="float-mark" href="#top" aria-label="Back to top">
         <img class="mark-logo" src="assets/apple-mark.svg?v=cream" width="24" height="24" alt="">
         <span class="brand-word">Null’s Apps</span>
       </a>
-      <div class="site-nav-actions">
-        <button class="notes-button signer-launch" type="button" data-open-dialog="web-signer" aria-haspopup="dialog" aria-controls="web-signer"><span class="device-image iphone-device" aria-hidden="true"><img src="assets/iphone-hardware.png" width="60" height="120" alt=""></span>Web signer</button>
-        <div class="site-menu">
-          <button class="menu-toggle" type="button" data-open-dialog="appletv-install" aria-label="Apple TV Guide" aria-haspopup="dialog" aria-controls="appletv-install">
-            <span class="device-image apple-tv-box" aria-hidden="true"><img src="assets/apple-tv-remote.png?v=3" width="134" height="96" alt=""></span><span>Guide</span>
-          </button>
-        </div>
-      </div>
+      <nav class="site-nav-actions" aria-label="Tools">
+        <button class="nav-button" type="button" data-open-dialog="web-signer" aria-haspopup="dialog" aria-controls="web-signer">Web signer</button>
+        <button class="nav-button" type="button" data-open-dialog="appletv-install" aria-haspopup="dialog" aria-controls="appletv-install">Apple TV guide</button>
+        <span id="pwa-banner"><button class="nav-button" id="pwa-open" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp" aria-label="Install the web app">Install</button></span>
+      </nav>
     </div>
   </header>
 
-  <div class="grid-field" aria-hidden="true">
-    <canvas class="trees"></canvas>
-    <canvas class="snowfall"></canvas>
-  </div>
-  <canvas class="lights" aria-hidden="true"></canvas>
+  <section class="wall" id="top" aria-label="Null’s Apps">
+    <h1 class="sr-only">Null’s Apps: watch, stream, follow and sign it your way.</h1>
+    <canvas class="wall-canvas" aria-hidden="true"></canvas>
+  </section>
 
-  <main class="wrap" id="top">
-    <h1 class="sr-only">Null’s Apps</h1>
-
-    <aside class="pwa-banner" id="pwa-banner" aria-label="Install web app">
-      <button class="pwa-btn" id="pwa-open" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="pwa-arrow"><path d="M12 4v11.5m-4.5-4.5L12 15.5l4.5-4.5"/></g><path class="pwa-tray" d="M5 20h14"/></svg>Install</button>
-      <button class="pwa-dismiss" id="pwa-dismiss" type="button" aria-label="Dismiss install prompt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    </aside>
-
-    <section class="hero" aria-label="Null’s Apps">
-      <h2 class="hero-title">
-        <span class="sr-only">Watch, stream, follow and sign it your way.</span>
-        <span class="typed-line" aria-hidden="true"><span class="typed-word" data-typed data-words='["Watch","Stream","Follow","Sign"]'>Watch</span><span class="typed-caret"></span> it your way</span>
-      </h2>
-    </section>
-
+  <main class="wrap">
     <div class="apps">
       <article class="app" id="lineup" data-project-card aria-labelledby="lineup-name">
-        <div class="null-mascot">
-          <button class="null-snowman-wrap" id="null-snowman" type="button" aria-label="Null the snowman">
-            <img class="null-snowman-img" src="assets/null-snowman.png?v=3" width="72" height="86" alt="">
-            <span class="null-glint" aria-hidden="true"></span>
-          </button>
-        </div>
         <header class="app-head">
           <span class="app-icon"><img src="assets/lineup-icon.png" alt="" width="54" height="54"></span>
           <div class="app-title">
@@ -1593,33 +618,38 @@
           <p class="app-summary">Lineup puts live sports, live TV and your own media library in one app on iPhone and Apple TV. Connect your IPTV provider and media servers, follow the teams you care about, and watch everything from one place.</p>
           <div class="builds">
             <section class="build" data-bundle="com.nulldev85.NullSports.iOS" aria-labelledby="iphone-build-title">
+              <p class="readout"><span class="readout-number" data-build-number>1593</span><span class="readout-label">Build</span></p>
               <div class="build-info">
                 <div class="build-top">
                   <h3 id="iphone-build-title">iPhone</h3>
+                  <span class="build-number">v<span data-version-number>0.21.0</span></span>
                   <span class="fresh-badge" data-fresh-badge hidden>New</span>
                 </div>
-                <p class="build-meta"><span class="build-number">v<span data-version-number>0.21.0</span> (<span data-build-number>1593</span>)</span><span class="sep" aria-hidden="true">·</span><time class="release-time" data-release-time datetime="2026-12-20T09:18:00Z">Dec 20, 2026, 9:18 AM UTC</time></p>
+                <p class="build-meta"><time class="release-time" data-release-time datetime="2026-12-20T09:18:00Z">Dec 20, 2026, 9:18 AM UTC</time></p>
               </div>
               <div class="build-actions">
-                <a class="download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-50603257736/Lineup-iPhone-0.21.0-1593.ipa" aria-label="Download the latest Lineup iPhone IPA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14m-5.5-5.5L12 18l5.5-5.5"/></svg><span class="download-full">IPA</span><span class="download-compact">IPA</span></a>
+                <a class="download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-50603257736/Lineup-iPhone-0.21.0-1593.ipa" aria-label="Download the latest Lineup iPhone IPA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14m-5.5-5.5L12 18l5.5-5.5"/></svg>IPA</a>
                 <button class="sign-direct" type="button" data-sign-ipa data-sign-label="Lineup (iPhone)" aria-label="Sign Lineup iPhone in Web Signer" title="Sign in Web Signer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/></svg>Sign</button>
                 <button class="ipa-copy" type="button" data-copy-ipa aria-label="Copy the Lineup iPhone IPA link" title="Copy IPA link"><svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><svg class="icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="sr-only ipa-copy-label">Copy link</span></button>
               </div>
             </section>
             <section class="build" data-bundle="com.nulldev85.NullSports" aria-labelledby="tvos-build-title">
+              <p class="readout"><span class="readout-number" data-build-number>1306</span><span class="readout-label">Build</span></p>
               <div class="build-info">
                 <div class="build-top">
                   <h3 id="tvos-build-title">Apple TV</h3>
+                  <span class="build-number">v<span data-version-number>0.21.0</span></span>
                   <span class="fresh-badge" data-fresh-badge hidden>New</span>
                 </div>
-                <p class="build-meta"><span class="build-number">v<span data-version-number>0.21.0</span> (<span data-build-number>1306</span>)</span><span class="sep" aria-hidden="true">·</span><time class="release-time" data-release-time datetime="2026-12-20T09:18:00Z">Dec 20, 2026, 9:18 AM UTC</time></p>
+                <p class="build-meta"><time class="release-time" data-release-time datetime="2026-12-20T09:18:00Z">Dec 20, 2026, 9:18 AM UTC</time></p>
               </div>
               <div class="build-actions">
-                <a class="download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-tvos-50603257754-1/Lineup-tvOS-0.21.0-1306.ipa" aria-label="Download the latest Lineup Apple TV IPA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14m-5.5-5.5L12 18l5.5-5.5"/></svg><span class="download-full">IPA</span><span class="download-compact">IPA</span></a>
+                <a class="download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-tvos-50603257754-1/Lineup-tvOS-0.21.0-1306.ipa" aria-label="Download the latest Lineup Apple TV IPA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14m-5.5-5.5L12 18l5.5-5.5"/></svg>IPA</a>
                 <button class="ipa-copy" type="button" data-copy-ipa aria-label="Copy the Lineup Apple TV IPA link" title="Copy IPA link"><svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><svg class="icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="sr-only ipa-copy-label">Copy link</span></button>
               </div>
             </section>
           </div>
+          <div class="app-foot">
           <button class="whats-new" type="button" data-open-dialog="lineup-release" data-teaser-for="com.nulldev85.NullSports.iOS" aria-haspopup="dialog" aria-controls="lineup-release">
             <span class="whats-new-tag">New</span>
             <span class="whats-new-text" data-teaser-text>hide and reorder any library shelf now, yes even VOD</span>
@@ -1628,6 +658,7 @@
           <div class="app-actions">
             <button class="notes-button" type="button" data-open-dialog="lineup-features" aria-haspopup="dialog" aria-controls="lineup-features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>Features</button>
             <button class="notes-button" type="button" data-open-dialog="lineup-release" aria-haspopup="dialog" aria-controls="lineup-release"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.75h7l4.25 4.5v12H7a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2Z"/><path d="M14 4v5h4M9 13h6M9 16.5h6"/></svg>Release notes</button>
+          </div>
           </div>
         </div>
       </article>
@@ -1644,20 +675,23 @@
           <p class="app-summary">NullSign signs and installs iOS apps on your device using your own Apple signing certificate and provisioning profile. Import an IPA or download one from an app source, then tap Install to sign it with your saved settings and follow its progress through installation.</p>
           <div class="builds">
             <section class="build" data-bundle="com.elmat.NullSign" aria-label="Latest NullSign build">
+              <p class="readout"><span class="readout-number" data-build-number>90</span><span class="readout-label">Build</span></p>
               <div class="build-info">
                 <div class="build-top">
                   <h3>iOS</h3>
+                  <span class="build-number">v<span data-version-number>2.0.0</span></span>
                   <span class="fresh-badge" data-fresh-badge hidden>New</span>
                 </div>
-                <p class="build-meta"><span class="build-number">v<span data-version-number>2.0.0</span> (<span data-build-number>90</span>)</span><span class="sep" aria-hidden="true">·</span><time class="release-time" data-release-time datetime="2026-12-16T04:27:20Z">Dec 15, 2026, 8:27 PM PST</time></p>
+                <p class="build-meta"><time class="release-time" data-release-time datetime="2026-12-16T04:27:20Z">Dec 15, 2026, 8:27 PM PST</time></p>
               </div>
               <div class="build-actions">
-                <a class="download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsign-source-49716505718/NullSign-2.0.0-90.ipa" aria-label="Download the latest NullSign IPA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14m-5.5-5.5L12 18l5.5-5.5"/></svg><span class="download-full">IPA</span><span class="download-compact">IPA</span></a>
+                <a class="download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsign-source-49716505718/NullSign-2.0.0-90.ipa" aria-label="Download the latest NullSign IPA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14m-5.5-5.5L12 18l5.5-5.5"/></svg>IPA</a>
                 <button class="sign-direct" type="button" data-sign-ipa data-sign-label="NullSign (iOS)" aria-label="Sign NullSign in Web Signer" title="Sign in Web Signer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/></svg>Sign</button>
                 <button class="ipa-copy" type="button" data-copy-ipa aria-label="Copy the NullSign IPA link" title="Copy IPA link"><svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><svg class="icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="sr-only ipa-copy-label">Copy link</span></button>
               </div>
             </section>
           </div>
+          <div class="app-foot">
           <button class="whats-new" type="button" data-open-dialog="nullsign-release" data-teaser-for="com.elmat.NullSign" aria-haspopup="dialog" aria-controls="nullsign-release">
             <span class="whats-new-tag">New</span>
             <span class="whats-new-text" data-teaser-text>Apple TV installs are way faster now with fewer connection handshakes and quicker Wi-Fi uploads.</span>
@@ -1667,13 +701,15 @@
             <button class="notes-button" type="button" data-open-dialog="nullsign-features" aria-haspopup="dialog" aria-controls="nullsign-features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>Features</button>
             <button class="notes-button" type="button" data-open-dialog="nullsign-release" aria-haspopup="dialog" aria-controls="nullsign-release"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.75h7l4.25 4.5v12H7a2 2 0 0 1-2-2v-12a2 2 0 0 1 2-2Z"/><path d="M14 4v5h4M9 13h6M9 16.5h6"/></svg>Release notes</button>
           </div>
+          </div>
         </div>
       </article>
     </div>
 
     <section class="source-section" aria-label="App source">
+      <div class="source-panel">
       <div class="source">
-        <span class="source-label">Source</span>
+        <span class="source-label">App source</span>
         <code class="source-url" title="https://raw.githubusercontent.com/nulldev85/AppSource/main/apps.json">raw.githubusercontent.com/nulldev85/AppSource/main/apps.json</code>
         <button class="copy-repo" id="repo-copy" type="button" aria-label="Copy the AppSource URL for your signer">
           <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
@@ -1683,8 +719,9 @@
       </div>
       <div class="source-quick" role="group" aria-label="Add source in one tap">
         <a class="source-chip is-nullsign" href="nullsign://source/https://raw.githubusercontent.com/nulldev85/AppSource/main/apps.json"><img src="assets/nullsign-icon.png" width="15" height="15" alt="">Add to NullSign</a>
-        <a class="source-chip" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json">AltStore ↗</a>
-        <a class="source-chip" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json">SideStore ↗</a>
+        <a class="source-chip" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json">AltStore</a>
+        <a class="source-chip" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json">SideStore</a>
+      </div>
       </div>
       <p class="source-hint">Every IPA here is unsigned, so install it through a compatible signer.<span class="feed-status" data-feed-status></span></p>
     </section>
@@ -1792,7 +829,7 @@
       <div class="dialog-body">
         <header class="dialog-head"><div class="bubble-title"><img class="bubble-icon" src="assets/apple-touch-icon.png" width="32" height="32" alt=""><div><p class="dialog-kicker">Null’s Apps · Web App</p><h2 id="install-webapp-title" tabindex="-1" autofocus>Install</h2></div></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close install guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
         <div class="dialog-content">
-          <button class="pwa-btn is-primary" id="pwa-install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="pwa-arrow"><path d="M12 4v11.5m-4.5-4.5L12 15.5l4.5-4.5"/></g><path class="pwa-tray" d="M5 20h14"/></svg>Install now</button>
+          <button class="pwa-btn is-primary" id="pwa-install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11.5m-4.5-4.5L12 15.5l4.5-4.5"/><path d="M5 20h14"/></svg>Install now</button>
           <div class="pwa-devices">
             <details class="install-trouble pwa-device" name="pwa-device" data-pwa-device="ios">
               <summary class="help-toggle">iPhone &amp; iPad</summary>
@@ -1830,14 +867,13 @@
 
   <footer class="site-footer wrap">
     <span>© Null’s Apps</span>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme"><span id="theme-toggle-label">❄️ Holiday</span></button>
   </footer>
 
   <p class="action-status" id="action-status" role="status" aria-live="polite" aria-atomic="true"></p>
   <script src="release-notes.js?v=2"></script>
   <script>
     (() => {
-      const controls = ".download, .sign-direct, .ipa-copy, .notes-button, .whats-new, .copy-repo, .source-chip, .theme-toggle, .dialog-close, .float-mark, .menu-toggle, .help-toggle, .pwa-btn, .pwa-dismiss";
+      const controls = ".download, .sign-direct, .ipa-copy, .notes-button, .nav-button, .whats-new, .copy-repo, .source-chip, .dialog-close, .float-mark, .help-toggle, .pwa-btn";
       // Explicit held state also works on touch browsers that omit :active.
       let heldPointer = null;
       const releasePointerPress = () => {
@@ -2044,25 +1080,6 @@
         });
       });
 
-      const themeButton = document.getElementById("theme-toggle");
-      const themeLabel = document.getElementById("theme-toggle-label");
-      const syncThemeButton = () => {
-        const isClassic = document.documentElement.dataset.theme === "classic";
-        if (themeLabel) themeLabel.textContent = isClassic ? "✦ Classic" : "❄️ Holiday";
-        if (themeButton) themeButton.setAttribute("aria-label", isClassic ? "Switch to Holiday theme" : "Switch to Classic theme");
-        const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.content = isClassic ? "#080a0f" : "#060d0b";
-      };
-      syncThemeButton();
-      themeButton?.addEventListener("click", () => {
-        const next = document.documentElement.dataset.theme === "classic" ? "holiday" : "classic";
-        document.documentElement.dataset.theme = next;
-        try { localStorage.setItem("nullsapps-theme", next); } catch (_) {}
-        syncThemeButton();
-        window.dispatchEvent(new Event("nullsapps-theme-change"));
-        announceAction(next === "classic" ? "Classic dark theme" : "Holiday theme");
-      });
-
       document.querySelectorAll("[data-copy-ipa]").forEach(button => {
         const label = button.querySelector(".ipa-copy-label");
         let resetLabel;
@@ -2182,7 +1199,6 @@
       }
       const pwaBanner = document.getElementById("pwa-banner");
       const pwaInstall = document.getElementById("pwa-install");
-      const pwaDismiss = document.getElementById("pwa-dismiss");
       const pwaDialog = document.getElementById("install-webapp");
       if (pwaBanner) {
         const isStandalone = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -2216,962 +1232,312 @@
             if (pwaDialog?.open) closeDialog(pwaDialog);
             announceAction("Null’s Apps installed");
           });
-          pwaDismiss?.addEventListener("click", () => {
-            pwaBanner.hidden = true;
-            try { localStorage.setItem("nullsapps-pwa-dismissed", "1"); } catch (_) {}
-          });
         }
       }
     })();
   </script>
   <script>
-    // The hero's word: typed a letter at a time, held, taken back, and the
-    // next one typed. Still, with the first word, for reduced motion.
+    // The LED wall. The headline is typed on it a letter at a time, and each
+    // verb brings its own moving picture: a broadcast going out for Watch,
+    // signal for Stream, a ball in play for Follow, a signature for Sign.
+    // Lineup's verbs light up red and NullSign's blue. Reduced motion gets
+    // one still frame.
     (() => {
-      const word = document.querySelector("[data-typed]");
-      if (!word) return;
-      const line = word.closest(".typed-line");
-      let words;
-      try { words = JSON.parse(word.dataset.words); } catch { return; }
-      if (!words.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      let index = 0, shown = words[0].length, deleting = false, fresh = true;
-      const wait = (ms) => setTimeout(step, ms);
-      const between = (low, high) => low + Math.random() * (high - low);
-      // The gradient spans the longest word, so a letter keeps its colour
-      // as the word grows.
-      function fit() {
-        const now = word.textContent;
-        word.style.setProperty("--word-span", Math.max(...words.map(text => {
-          word.textContent = text;
-          return word.getBoundingClientRect().width;
-        })) + "px");
-        word.textContent = now;
+      const wall = document.querySelector(".wall");
+      const canvas = wall?.querySelector(".wall-canvas");
+      const ctx = canvas?.getContext("2d");
+      if (!wall || !canvas || !ctx) return;
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // The letters the headline needs, from fonts/dots.py: [first row, rows].
+      const LETTERS = {
+        W: [0, "#...#|#...#|#...#|#.#.#|#.#.#|#.#.#|.#.#."],
+        S: [0, ".###.|#...#|#....|.###.|....#|#...#|.###."],
+        F: [0, "#####|#....|#....|####.|#....|#....|#...."],
+        a: [2, ".###.|....#|.####|#...#|.####"],
+        c: [2, ".###.|#....|#....|#...#|.###."],
+        e: [2, ".###.|#...#|#####|#....|.###."],
+        g: [2, ".####|#...#|#...#|#...#|.####|....#|.###."],
+        h: [0, "#....|#....|####.|#...#|#...#|#...#|#...#"],
+        i: [0, "#|.|#|#|#|#|#"],
+        l: [0, "#|#|#|#|#|#|#"],
+        m: [2, "####.|#.#.#|#.#.#|#.#.#|#.#.#"],
+        n: [2, "####.|#...#|#...#|#...#|#...#"],
+        o: [2, ".###.|#...#|#...#|#...#|.###."],
+        r: [2, "#.##|##..|#...|#...|#..."],
+        t: [0, ".#..|.#..|####|.#..|.#..|.#..|..##"],
+        u: [2, "#...#|#...#|#...#|#...#|.####"],
+        w: [2, "#...#|#...#|#.#.#|#.#.#|.#.#."],
+        y: [2, "#...#|#...#|#...#|#...#|.####|....#|.###."],
+      };
+      const REST = "it your way";
+      const WHITE = 0, RED = 1, BLUE = 2;
+      const VERBS = [
+        { text: "Watch", ink: RED, scene: broadcast },
+        { text: "Stream", ink: RED, scene: signal },
+        { text: "Follow", ink: RED, scene: ball },
+        { text: "Sign", ink: BLUE, scene: signature },
+      ];
+      const INKS = ["244,247,250", "255,64,82", "52,156,255"];
+
+      // Where each lit dot of a line of text goes, and how wide it is.
+      function typeset(text) {
+        const dots = [];
+        let x = 0;
+        for (const letter of text) {
+          if (letter === " ") { x += 3; continue; }
+          const [top, art] = LETTERS[letter];
+          const rows = art.split("|");
+          rows.forEach((row, r) => [...row].forEach((key, c) => { if (key === "#") dots.push([x + c, top + r]); }));
+          x += rows[0].length + 1;
+        }
+        return { dots, width: x - 1 };
       }
-      fit();
-      (document.fonts ? document.fonts.ready : Promise.resolve()).then(fit);
-      addEventListener("resize", fit);
-      // Change the word with the start of the line held where it was, so the
-      // letter appears at the cursor, then ease the line back to centre.
-      function show(text) {
-        const before = line.getBoundingClientRect().left;
-        line.getAnimations().forEach(drift => drift.cancel());
-        word.textContent = text;
-        const shift = before - line.getBoundingClientRect().left;
-        if (Math.abs(shift) > 0.1) {
-          line.animate([{ transform: `translateX(${shift}px)` }, { transform: "none" }],
-                       { duration: 420, easing: "cubic-bezier(.33, 0, .2, 1)" });
+      const restType = typeset(REST);
+
+      let pitch = 10, cols = 0, rows = 0, originX = 0, dpr = 1;
+      let textCol = 0, textRow = 0, stacked = false;
+      // The picture's frame, in dots. Pictures may spill past its right edge.
+      const box = { x: 0, y: 0, w: 0, h: 0 };
+      let level = [], goal = [];
+      let lamps = [];
+      const unlit = document.createElement("canvas");
+      const pointer = { x: -99, y: -99 };
+
+      function lamp(rgb) {
+        const size = pitch * 3, cv = document.createElement("canvas");
+        cv.width = cv.height = Math.ceil(size * dpr);
+        const g = cv.getContext("2d");
+        g.scale(dpr, dpr);
+        const mid = size / 2;
+        const glow = g.createRadialGradient(mid, mid, pitch * 0.3, mid, mid, mid);
+        glow.addColorStop(0, `rgba(${rgb},0.2)`);
+        glow.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = glow;
+        g.fillRect(0, 0, size, size);
+        g.fillStyle = `rgb(${rgb})`;
+        g.beginPath();
+        g.arc(mid, mid, pitch * 0.4, 0, Math.PI * 2);
+        g.fill();
+        return cv;
+      }
+
+      function layout() {
+        const width = wall.clientWidth;
+        const frame = document.querySelector("main.wrap").getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        stacked = width <= 600;
+        pitch = Math.max(4, Math.floor(frame.width / (stacked ? 64 : 106)));
+        rows = stacked ? Math.round(200 / pitch) : 27;
+        // Line the dots up with the panels below, then fill out to both edges.
+        const before = Math.ceil(frame.left / pitch);
+        originX = frame.left - before * pitch;
+        cols = Math.ceil((width - originX) / pitch);
+        textCol = before;
+        textRow = stacked ? 3 : 4;
+        const frameCols = Math.floor(frame.width / pitch);
+        if (stacked) Object.assign(box, { x: textCol, y: textRow + 21, w: frameCols, h: rows - textRow - 23 });
+        else Object.assign(box, { x: textCol + restType.width + 7, y: 3, w: frameCols - restType.width - 7, h: rows - 6 });
+
+        const height = rows * pitch;
+        canvas.style.height = height + "px";
+        canvas.width = unlit.width = Math.round(width * dpr);
+        canvas.height = unlit.height = Math.round(height * dpr);
+        level = INKS.map(() => new Float32Array(cols * rows));
+        goal = INKS.map(() => new Float32Array(cols * rows));
+        lamps = INKS.map(lamp);
+        const g = unlit.getContext("2d");
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.fillStyle = "rgba(222,230,240,0.075)";
+        g.beginPath();
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          const x = originX + (c + 0.5) * pitch, y = (r + 0.5) * pitch;
+          g.moveTo(x + pitch * 0.32, y);
+          g.arc(x, y, pitch * 0.32, 0, Math.PI * 2);
+        }
+        g.fill();
+      }
+
+      function light(ink, c, r, v) {
+        c = Math.round(c);
+        r = Math.round(r);
+        if (c < 0 || r < 0 || c >= cols || r >= rows || v <= 0) return;
+        const i = r * cols + c;
+        if (goal[ink][i] < v) goal[ink][i] = Math.min(1, v);
+      }
+      // Pictures keep clear of the headline.
+      const clear = (c, r) => stacked ? Math.max(0, Math.min(1, (r - box.y + 2) / 3)) : Math.max(0, Math.min(1, (c - box.x + 3) / 6));
+
+      function broadcast(t, ink) {
+        const cx = box.x + box.w * 0.5, cy = box.y + (box.h - 1) / 2, far = Math.max(18, box.w * (stacked ? 0.55 : 0.75));
+        const r0 = stacked ? box.y - 1 : 0, c0 = stacked ? 0 : box.x - 3;
+        for (let r = r0; r < rows; r++) for (let c = c0; c < cols; c++) {
+          const d = Math.hypot(c - cx, r - cy);
+          if (d < 1.6) { light(WHITE, c, r, 1); continue; }
+          const wave = ((d - t * 7) % 7 + 7) % 7;
+          const edge = Math.max(0, 1 - Math.abs(wave - 5.6) / 1.3);
+          light(ink, c, r, edge * Math.max(0, 1 - d / far) * clear(c, r));
         }
       }
-      function step() {
-        const target = words[index];
-        line.classList.add("is-typing");
+      function signal(t, ink) {
+        const mid = box.y + (box.h - 1) / 2, reach = (box.h - 1) / 2;
+        for (let c = stacked ? 0 : box.x - 3; c < cols; c++) {
+          const swell = 0.62 + 0.38 * Math.sin(c * 0.07 - t * 0.9);
+          for (let k = 0; k < 3; k++) {
+            const y = mid + reach * swell * Math.sin(c * 0.17 - t * 3.2 + k * 0.75) * (1 - k * 0.24);
+            const r = Math.round(y);
+            light(ink, c, r, [1, 0.5, 0.24][k] * clear(c, r));
+          }
+          // Packets running along the brightest line.
+          if (((c - t * 16) % 22 + 22) % 22 < 1.5) {
+            const r = Math.round(mid + reach * swell * Math.sin(c * 0.17 - t * 3.2));
+            if (clear(c, r) > 0.5) light(WHITE, c, r, 1);
+          }
+        }
+      }
+      function ball(t, ink) {
+        const floor = box.y + box.h - 1, span = box.w - 4;
+        for (let c = box.x; c < box.x + box.w; c++) light(ink, c, floor, 0.42);
+        const at = s => {
+          const run = ((s * 13) % (span * 2) + span * 2) % (span * 2);
+          return [box.x + 2 + (run < span ? run : span * 2 - run), floor - 2 - Math.abs(Math.sin(s * 2.5)) * (box.h - 5)];
+        };
+        for (let k = 16; k > 0; k--) {
+          const [x, y] = at(t - k * 0.045);
+          light(ink, x, y, 0.85 * (1 - k / 17));
+        }
+        const [x, y] = at(t);
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if ((r % 3) || (c % 3)) light(WHITE, Math.round(x) + c - 1, Math.round(y) + r - 2, 1);
+      }
+      // "Null", signed in one go: pen strokes on a 46 by 20 pad, smoothed
+      // through their points and cut into even steps.
+      const STROKES = [
+        [[1, 16], [3, 10], [5, 3.5], [6.5, 3.5], [8.5, 9], [11, 15.5], [12.4, 14.5], [13.4, 8], [15, 2], [17.5, 0.4]],
+        [[16, 8.6], [16, 12.5], [17.4, 15], [19.6, 14.4], [21.6, 11.6], [22.4, 8.6], [22.2, 12.6], [23.6, 15], [26, 13.4], [29, 8], [30.6, 3], [29.8, 0.6], [28, 1.6], [27.2, 6], [27.4, 12], [29, 15], [31.4, 13.4], [34.6, 8], [36.2, 3], [35.4, 0.6], [33.6, 1.6], [32.8, 6], [33, 12], [34.6, 15], [37.4, 14], [42, 10.4]],
+        [[45, 17], [34, 17.6], [20, 18.2], [6, 19.4]],
+      ];
+      const INK_PATH = STROKES.flatMap(points => {
+        const path = [];
+        for (let i = 0; i < points.length - 1; i++) {
+          const a = points[Math.max(0, i - 1)], b = points[i], c = points[i + 1], d = points[Math.min(points.length - 1, i + 2)];
+          const steps = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * 3);
+          for (let k = 0; k < steps; k++) {
+            const u = k / steps;
+            path.push([0, 1].map(n => 0.5 * (2 * b[n] + (c[n] - a[n]) * u + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * u * u + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * u * u * u)));
+          }
+        }
+        return path;
+      });
+      function signature(t, ink) {
+        const size = Math.min(box.w / 46, box.h / 20);
+        const left = stacked ? box.x : box.x + (box.w - 46 * size) / 2, top = box.y + (box.h - 20 * size) / 2;
+        const done = still ? INK_PATH.length : Math.min(INK_PATH.length, Math.floor(t * 125));
+        for (let k = 0; k < done; k++) light(ink, left + INK_PATH[k][0] * size, top + INK_PATH[k][1] * size, 1);
+        if (done && done < INK_PATH.length) light(WHITE, left + INK_PATH[done][0] * size, top + INK_PATH[done][1] * size, 1);
+      }
+
+      // The verb being typed, held or taken back.
+      let index = 0, shown = VERBS[0].text.length, deleting = true, typing = false, fresh = true, nextAt = 0, sceneAt = 0;
+      const between = (low, high) => low + Math.random() * (high - low);
+      function type(now) {
+        if (now < nextAt) return;
+        const { text } = VERBS[index];
+        typing = true;
         if (!deleting) {
           shown += 1;
-          show(target.slice(0, shown));
-          if (shown >= target.length) {
-            line.classList.remove("is-typing");
-            deleting = true;
-            fresh = true;
-            return wait(between(2600, 3200));
-          }
-          // A key at a time at an even, human pace, now and then a short beat.
-          return wait(between(150, 200) + (Math.random() < 0.12 ? between(90, 160) : 0));
+          nextAt = now + between(120, 170);
+          if (shown >= text.length) { typing = false; deleting = true; fresh = true; nextAt = now + 4600; }
+          return;
         }
         shown -= 1;
-        show(target.slice(0, Math.max(shown, 0)));
-        if (shown <= 0) {
-          deleting = false;
-          line.classList.remove("is-typing");
-          index = (index + 1) % words.length;
-          return wait(between(650, 900));
-        }
-        // Backspace: a first press, then a steady run.
-        const gap = fresh ? 190 : between(95, 115);
+        nextAt = now + (fresh ? 170 : between(75, 95));
         fresh = false;
-        return wait(gap);
-      }
-      deleting = true;
-      wait(2800);
-    })();
-  </script>
-  <script>
-    // Null snowman: gentle hop when tapped.
-    (() => {
-      const snowman = document.getElementById("null-snowman");
-      snowman?.addEventListener("click", () => {
-        snowman.classList.remove("is-hop");
-        void snowman.offsetWidth;
-        snowman.classList.add("is-hop");
-      });
-    })();
-  </script>
-  <script>
-    // Snow: flakes drift down behind the page, settle in a cap on top of
-    // each app card and build a drift along the bottom of the screen.
-    // Reduced motion keeps the settled snow and skips the falling.
-    (() => {
-      const field = document.querySelector(".grid-field");
-      const canvas = field?.querySelector(".snowfall");
-      const ctx = canvas?.getContext("2d");
-      if (!field || !canvas || !ctx) return;
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const STEP = 3;
-      const ground = { h: new Float32Array(0), max: 26, dirty: true, cv: document.createElement("canvas"), cx: null, ch: 0 };
-      ground.cx = ground.cv.getContext("2d");
-      // Each card's cap is drawn on a small canvas inside the card, so it
-      // scrolls with the card instead of trailing it by a frame.
-      const ledges = [...document.querySelectorAll(".app")].map((el, n) => {
-        const cv = document.createElement("canvas");
-        cv.className = "snow-cap";
-        cv.setAttribute("aria-hidden", "true");
-        el.append(cv);
-        return { el, cv, cx: cv.getContext("2d"), seed: 3 + n * 2.3, h: new Float32Array(0), max: 10, r: 20, w: 0, pad: 0, dpr: 0, rect: null, dirty: true };
-      });
-      const flakes = [];
-      let width = 0, height = 0, dpr = 1, rafId = 0, last = 0, layoutDirty = true, rectsDirty = true;
-
-      const sprite = document.createElement("canvas");
-      sprite.width = sprite.height = 24;
-      {
-        const g = sprite.getContext("2d");
-        const grad = g.createRadialGradient(12, 12, 0, 12, 12, 12);
-        grad.addColorStop(0, "rgba(255,255,255,1)");
-        grad.addColorStop(0.4, "rgba(246,251,255,0.9)");
-        grad.addColorStop(0.7, "rgba(236,246,255,0.28)");
-        grad.addColorStop(1, "rgba(236,246,255,0)");
-        g.fillStyle = grad;
-        g.fillRect(0, 0, 24, 24);
+        if (shown <= 0) {
+          deleting = typing = false;
+          index = (index + 1) % VERBS.length;
+          sceneAt = now;
+          nextAt = now + 420;
+        }
       }
 
-      // A few slow waves so settled snow is lumpy rather than ruled.
-      const lumps = (i, seed) => 0.55 * Math.sin(i * 0.13 + seed) + 0.3 * Math.sin(i * 0.37 + seed * 2.1) + 0.15 * Math.sin(i * 0.91 + seed * 3.7);
-      const groundCap = i => ground.max * (0.78 + 0.22 * lumps(i, 5.3));
-      function ledgeCap(l, i) {
-        const w = l.rect.width, x = Math.min(i * STEP, w), d = Math.min(x, w - x);
-        const env = Math.max(0, Math.min(1, (d - l.r * 0.25) / (l.r * 1.2)));
-        return l.max * Math.pow(env, 0.5) * (0.72 + 0.28 * lumps(i, l.seed));
-      }
-      // How far the card's top edge drops at its rounded corners.
-      function cornerDrop(l, i) {
-        const w = l.rect.width, x = Math.min(i * STEP, w), d = Math.min(x, w - x), r = l.r;
-        return d >= r ? 0 : r - Math.sqrt(r * r - (r - d) * (r - d));
-      }
-      const ledgeBase = (l, i) => l.rect.top + 0.5 + cornerDrop(l, i);
-
-      function fit(arr, n, start, capAt) {
-        if (arr.length === n) return arr;
-        const out = new Float32Array(n);
-        for (let i = 0; i < n; i++) {
-          if (!arr.length) { out[i] = capAt(i) * start; continue; }
-          const p = (i / Math.max(1, n - 1)) * (arr.length - 1);
-          const a = Math.floor(p), b = Math.min(arr.length - 1, a + 1);
-          out[i] = Math.min(capAt(i), arr[a] + (arr[b] - arr[a]) * (p - a));
+      function compose(now) {
+        goal.forEach(plane => plane.fill(0));
+        const verb = VERBS[index];
+        // The picture is under way as the verb is typed.
+        verb.scene(still ? 2.4 : (now - sceneAt) / 1000, verb.ink);
+        const typed = typeset(verb.text.slice(0, shown));
+        for (const [c, r] of typed.dots) light(verb.ink, textCol + c, textRow + r, 1);
+        for (const [c, r] of restType.dots) light(WHITE, textCol + c, textRow + 10 + r, 1);
+        if (!still && (typing || now % 1060 < 530)) {
+          const c = textCol + (shown ? typed.width + 1 : 0);
+          for (let r = 0; r < 7; r++) light(WHITE, c, textRow + r, 0.9);
         }
-        return out;
+        // Dots near the pointer warm up.
+        for (let r = -4; r <= 4; r++) for (let c = -4; c <= 4; c++) {
+          light(WHITE, pointer.x + c, pointer.y + r, 0.42 * (1 - Math.hypot(c, r) / 4.6));
+        }
       }
 
-      function spawn(f, anywhere) {
-        const r = 0.55 + Math.pow(Math.random(), 2.4) * 2.1;
-        f.r = r;
-        f.bx = Math.random() * width;
-        f.x = f.bx;
-        f.y = anywhere ? Math.random() * height : -4 - Math.random() * 30;
-        f.vy = 16 + r * 13 + Math.random() * 9;
-        f.sway = 4 + Math.random() * 16;
-        f.freq = 0.15 + Math.random() * 0.35;
-        f.phase = Math.random() * Math.PI * 2;
-        f.alpha = 0.3 + (r / 2.65) * 0.6;
-        f.sticks = Math.random() < 0.4;
-        return f;
-      }
-
-      function measure() {
-        layoutDirty = false;
-        rectsDirty = false;
-        const w = field.clientWidth, h = field.clientHeight;
-        const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (w !== width || h !== height || nextDpr !== dpr) {
-          width = w;
-          height = h;
-          dpr = nextDpr;
-          canvas.width = Math.max(1, Math.round(w * dpr));
-          canvas.height = Math.max(1, Math.round(h * dpr));
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          ground.max = w < 600 ? 18 : 26;
-          ground.ch = ground.max + 12;
-          ground.cv.width = Math.max(1, Math.round(w * dpr));
-          ground.cv.height = Math.max(1, Math.round(ground.ch * dpr));
-          ground.cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          ground.h = fit(ground.h, Math.ceil(w / STEP) + 1, 0.4, groundCap);
-          ground.dirty = true;
-          const want = Math.round(Math.min(140, Math.max(40, (w * h) / 10500)));
-          while (flakes.length < want) flakes.push(spawn({}, true));
-          flakes.length = want;
-        }
-        for (const l of ledges) {
-          l.rect = l.el.getBoundingClientRect();
-          const n = Math.ceil(l.rect.width / STEP) + 1;
-          if (l.h.length !== n || l.dpr !== dpr) {
-            l.r = parseFloat(getComputedStyle(l.el).borderTopLeftRadius) || 20;
-            l.max = l.rect.width < 420 ? 10 : 15;
-            l.h = fit(l.h, n, 0.62, i => ledgeCap(l, i));
-            l.w = l.rect.width;
-            l.pad = l.max + 4;
-            l.dpr = dpr;
-            const ch = l.pad + l.r + 2;
-            l.cv.width = Math.max(1, Math.round(l.w * dpr));
-            l.cv.height = Math.max(1, Math.round(ch * dpr));
-            l.cv.style.width = l.w + "px";
-            l.cv.style.height = ch + "px";
-            l.cv.style.top = -(l.pad + 1) + "px";
-            l.cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            l.dirty = true;
-          }
-        }
-      }
-      function syncRects() {
-        rectsDirty = false;
-        for (const l of ledges) l.rect = l.el.getBoundingClientRect();
-      }
-
-      function deposit(arr, i, area, capAt) {
-        for (let k = -4; k <= 4; k++) {
-          const j = i + k;
-          if (j < 0 || j >= arr.length) continue;
-          const cap = capAt(j);
-          if (arr[j] >= cap) continue;
-          arr[j] = Math.min(cap, arr[j] + (area / STEP / 4.3) * Math.exp(-(k * k) / 6) * (1 - (arr[j] / cap) * 0.6));
-        }
-      }
-      // Snow slumps instead of stacking into spikes.
-      function settle(arr, capAt) {
-        let moved = false;
-        for (let i = 1; i < arr.length; i++) {
-          const d = arr[i] - arr[i - 1];
-          if (Math.abs(d) > 1.6) {
-            const m = (Math.abs(d) - 1.6) * 0.25 * Math.sign(d);
-            arr[i] -= m;
-            arr[i - 1] = Math.min(capAt(i - 1), arr[i - 1] + m);
-            if (Math.abs(m) > 0.01) moved = true;
-          }
-        }
-        return moved;
-      }
-
-      function update(dt, now) {
-        const wind = Math.sin(now * 0.00009) * 9 + Math.sin(now * 0.00023) * 4;
-        const secs = now / 1000;
-        for (const f of flakes) {
-          const prevY = f.y;
-          f.y += f.vy * dt;
-          f.bx += wind * dt * (0.6 + f.r * 0.25);
-          if (f.bx < -30) f.bx += width + 60;
-          else if (f.bx > width + 30) f.bx -= width + 60;
-          const x = f.x = f.bx + Math.sin(secs * f.freq * 6.283 + f.phase) * f.sway;
-          if (f.sticks) {
-            let landed = false;
-            for (const l of ledges) {
-              const rc = l.rect;
-              if (!rc || x < rc.left || x > rc.right) continue;
-              const i = Math.round((x - rc.left) / STEP);
-              if (i < 0 || i >= l.h.length) continue;
-              const top = ledgeBase(l, i) - l.h[i];
-              if (prevY + f.r <= top + 1 && f.y + f.r >= top) {
-                deposit(l.h, i, f.r * f.r * 6, j => ledgeCap(l, j));
-                l.dirty = landed = true;
-                break;
-              }
-            }
-            if (landed) { spawn(f, false); continue; }
-          }
-          if (x >= 0 && x <= width) {
-            const i = Math.round(x / STEP);
-            if (f.y + f.r >= height - ground.h[i]) {
-              deposit(ground.h, i, f.r * f.r * 12, groundCap);
-              ground.dirty = true;
-              spawn(f, false);
-            }
-          } else if (f.y > height + 10) {
-            spawn(f, false);
-          }
-        }
-        if (settle(ground.h, groundCap)) ground.dirty = true;
-        for (const l of ledges) if (settle(l.h, j => ledgeCap(l, j))) l.dirty = true;
-      }
-
-      function drawPile(ctx, n, xAt, topAt, baseAt, y0, y1) {
-        ctx.beginPath();
-        ctx.moveTo(xAt(0), topAt(0));
-        for (let i = 1; i < n - 1; i++) {
-          const x = xAt(i), y = topAt(i), nx = xAt(i + 1), ny = topAt(i + 1);
-          ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
-        }
-        ctx.lineTo(xAt(n - 1), topAt(n - 1));
-        for (let i = n - 1; i >= 0; i--) ctx.lineTo(xAt(i), baseAt(i));
-        ctx.closePath();
-        const g = ctx.createLinearGradient(0, y0, 0, y1);
-        g.addColorStop(0, "rgba(251,253,255,0.97)");
-        g.addColorStop(0.6, "rgba(226,239,252,0.95)");
-        g.addColorStop(1, "rgba(190,212,236,0.93)");
-        ctx.fillStyle = g;
-        ctx.fill();
-        // A cold rim of light along the top of the snow.
-        ctx.beginPath();
-        ctx.moveTo(xAt(0), topAt(0));
-        for (let i = 1; i < n - 1; i++) {
-          const x = xAt(i), y = topAt(i), nx = xAt(i + 1), ny = topAt(i + 1);
-          ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
-        }
-        ctx.lineTo(xAt(n - 1), topAt(n - 1));
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "rgba(214,236,255,0.16)";
-        ctx.stroke();
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = "rgba(255,255,255,0.85)";
-        ctx.stroke();
-      }
-
-      function draw(withFlakes) {
-        ctx.clearRect(0, 0, width, height);
-        if (withFlakes) {
-          for (const f of flakes) {
-            const s = f.r * 3.2;
-            ctx.globalAlpha = f.alpha;
-            ctx.drawImage(sprite, f.x - s / 2, f.y - s / 2, s, s);
-          }
-          ctx.globalAlpha = 1;
-        }
-        for (const l of ledges) {
-          if (!l.dirty) continue;
-          l.dirty = false;
-          const top = l.pad;
-          l.cx.clearRect(0, 0, l.w, l.pad + l.r + 2);
-          drawPile(l.cx, l.h.length, i => Math.min(i * STEP, l.w), i => top + 0.5 + cornerDrop(l, i) - l.h[i], i => top + 1 + cornerDrop(l, i), top - l.max, top);
-        }
-        if (ground.dirty) {
-          ground.dirty = false;
-          const h = ground.h, ch = ground.ch;
-          ground.cx.clearRect(0, 0, width, ch);
-          drawPile(ground.cx, h.length, i => i * STEP, i => ch - h[i], () => ch + 1, ch - ground.max - 4, ch);
-        }
-        ctx.drawImage(ground.cv, 0, height - ground.ch, width, ground.ch);
-      }
-
-      if (still) {
-        const redraw = () => {
-          if (rafId) return;
-          rafId = requestAnimationFrame(() => { rafId = 0; measure(); draw(false); });
-        };
-        addEventListener("resize", redraw, { passive: true });
-        redraw();
-        return;
-      }
-
-      addEventListener("resize", () => { layoutDirty = true; rectsDirty = true; }, { passive: true });
-      addEventListener("scroll", () => { rectsDirty = true; }, { passive: true });
-      if (typeof ResizeObserver === "function") {
-        const ro = new ResizeObserver(() => { layoutDirty = true; rectsDirty = true; });
-        for (const l of ledges) ro.observe(l.el);
-      }
-
-      function frame(now) {
-        rafId = 0;
-        if (document.hidden || document.documentElement.dataset.theme === "classic") return;
-        const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
-        last = now;
-        if (layoutDirty) measure();
-        else if (rectsDirty) syncRects();
-        update(dt, now);
-        draw(true);
-        rafId = requestAnimationFrame(frame);
-      }
-      function start() {
-        if (rafId || document.hidden || document.documentElement.dataset.theme === "classic") return;
-        last = 0;
-        rafId = requestAnimationFrame(frame);
-      }
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
-          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-        } else {
-          start();
-        }
-      });
-      window.addEventListener("nullsapps-theme-change", () => {
-        if (document.documentElement.dataset.theme === "classic") {
-          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-        } else {
-          layoutDirty = true; rectsDirty = true;
-          start();
-        }
-      });
-      start();
-    })();
-  </script>
-  <script>
-    // Christmas lights: a string of C9 bulbs clipped along the bottom of
-    // the top bar and down both sides of the screen. A few bulbs twinkle;
-    // reduced motion keeps every bulb steadily lit.
-    (() => {
-      const canvas = document.querySelector(".lights");
-      const ctx = canvas?.getContext("2d");
-      const bar = document.querySelector(".site-top");
-      if (!canvas || !ctx) return;
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      // Red, green, amber, blue, warm yellow: the classic outdoor string.
-      const colors = [[255, 42, 34], [26, 200, 88], [255, 150, 24], [46, 116, 255], [255, 212, 66]];
-      const GLOW = 36;
-      const base = document.createElement("canvas");
-      const bctx = base.getContext("2d");
-      let width = 0, height = 0, dpr = 1, scale = 1, top = 0, rafId = 0, lastDraw = 0;
-      let bulbs = [], twinklers = [], lit = [], unlit = [], glows = [];
-
-      const rnd = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
-      const tint = (c, f) => c.map(v => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)));
-      const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-
-      // One bulb pointing down, 16 × 30 px, hanging from (8, 0).
-      function makeBulb(c, on) {
-        const k = dpr * scale, cv = document.createElement("canvas");
-        cv.width = Math.ceil(16 * k);
-        cv.height = Math.ceil(30 * k);
-        const g = cv.getContext("2d");
-        g.scale(k, k);
-        g.beginPath();
-        g.moveTo(4.8, 8.5);
-        g.bezierCurveTo(1.6, 11.5, 1.8, 18.5, 8, 27.5);
-        g.bezierCurveTo(14.2, 18.5, 14.4, 11.5, 11.2, 8.5);
-        g.closePath();
-        const rg = g.createRadialGradient(8, 14, 0, 8, 15, 11);
-        if (on) {
-          rg.addColorStop(0, rgb(tint(c, 0.9)));
-          rg.addColorStop(0.22, rgb(tint(c, 0.5)));
-          rg.addColorStop(0.58, rgb(c));
-          rg.addColorStop(1, rgb(tint(c, -0.45)));
-        } else {
-          rg.addColorStop(0, rgb(tint(c, -0.3)));
-          rg.addColorStop(0.55, rgb(tint(c, -0.58)));
-          rg.addColorStop(1, rgb(tint(c, -0.8)));
-        }
-        g.fillStyle = rg;
-        g.fill();
-        g.lineWidth = 0.5;
-        g.strokeStyle = "rgba(0,0,0,0.3)";
-        g.stroke();
-        g.save();
-        g.translate(5.7, 14);
-        g.rotate(0.22);
-        g.beginPath();
-        g.ellipse(0, 0, 1, 3.4, 0, 0, Math.PI * 2);
-        g.fillStyle = on ? "rgba(255,255,255,0.6)" : "rgba(255,255,255,0.26)";
-        g.fill();
-        g.restore();
-        const sg = g.createLinearGradient(4.5, 0, 11.5, 0);
-        sg.addColorStop(0, "#0a1d0d");
-        sg.addColorStop(0.45, "#2f5e35");
-        sg.addColorStop(1, "#091a0b");
-        g.fillStyle = sg;
-        g.beginPath();
-        g.roundRect(4.5, 1, 7, 8.2, 1.6);
-        g.fill();
-        g.strokeStyle = "rgba(0,0,0,0.38)";
-        g.lineWidth = 0.6;
-        g.beginPath();
-        g.moveTo(4.8, 3.7); g.lineTo(11.2, 3.7);
-        g.moveTo(4.8, 6.3); g.lineTo(11.2, 6.3);
-        g.stroke();
-        return cv;
-      }
-      function makeGlow(c) {
-        const k = dpr * scale, cv = document.createElement("canvas");
-        cv.width = cv.height = Math.ceil(GLOW * 2 * k);
-        const g = cv.getContext("2d");
-        g.scale(k, k);
-        const rg = g.createRadialGradient(GLOW, GLOW, 0, GLOW, GLOW, GLOW);
-        rg.addColorStop(0, rgb(c, 0.5));
-        rg.addColorStop(0.18, rgb(c, 0.26));
-        rg.addColorStop(0.45, rgb(c, 0.07));
-        rg.addColorStop(1, rgb(c, 0));
-        g.fillStyle = rg;
-        g.fillRect(0, 0, GLOW * 2, GLOW * 2);
-        return cv;
-      }
-
-      function layout() {
-        width = canvas.clientWidth;
-        height = canvas.clientHeight;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        scale = width < 600 ? 0.78 : 1;
-        top = bar ? Math.round(bar.getBoundingClientRect().bottom) - 1 : 0;
-        canvas.width = base.width = Math.max(1, Math.round(width * dpr));
-        canvas.height = base.height = Math.max(1, Math.round(height * dpr));
-        lit = colors.map(c => makeBulb(c, true));
-        unlit = colors.map(c => makeBulb(c, false));
-        glows = colors.map(makeGlow);
-        bulbs = [];
-        const runs = [];
-        const sag = 7 * scale;
-        // Along the bottom edge of the top bar.
-        const nTop = Math.max(4, Math.round(width / (54 * scale)));
-        const topPts = [];
-        for (let i = 0; i < nTop; i++) topPts.push({ x: ((i + 0.5) * width) / nTop, y: top, a: (rnd(i, 1) - 0.5) * 0.26 });
-        runs.push({ from: { x: -6, y: top }, to: { x: width + 6, y: top }, pts: topPts, nx: 0, ny: 1 });
-        // A short cascade of 2-3 bulbs hanging off each top corner, like house eaves.
-        const nSide = width < 600 ? 2 : 3;
-        const drop = 48 * scale;
-        for (const side of [-1, 1]) {
-          const x = side < 0 ? 4 * scale : width - 4 * scale;
-          const pts = [];
-          for (let i = 0; i < nSide; i++) {
-            pts.push({
-              x: x - side * (i * 2 * scale),
-              y: top + (i + 0.72) * drop,
-              a: side * (0.42 - i * 0.1) + (rnd(i, side + 4) - 0.5) * 0.18,
-            });
-          }
-          runs.push({ from: { x: side < 0 ? 0 : width, y: top }, to: pts[pts.length - 1], pts, nx: -side * 0.35, ny: 0.2 });
-        }
-        bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        bctx.clearRect(0, 0, width, height);
-        let n = 0;
-        for (const run of runs) {
-          // The wire sags between clips: down on the top run, inward on the sides.
-          const path = new Path2D();
-          const all = [run.from, ...run.pts, run.to];
-          path.moveTo(all[0].x, all[0].y);
-          for (let i = 1; i < all.length; i++) {
-            const p = all[i - 1], q = all[i];
-            path.quadraticCurveTo((p.x + q.x) / 2 + run.nx * sag * 2, (p.y + q.y) / 2 + run.ny * sag * 2, q.x, q.y);
-          }
-          bctx.lineCap = "round";
-          bctx.lineWidth = 2.2 * scale;
-          bctx.strokeStyle = "rgba(10,24,13,0.96)";
-          bctx.stroke(path);
-          bctx.lineWidth = 0.7 * scale;
-          bctx.strokeStyle = "rgba(150,190,150,0.16)";
-          bctx.stroke(path);
-          for (const p of run.pts) {
-            const ci = n % colors.length;
-            // About two-thirds of the bulbs gently fade off and back on out of
-            // phase so several across the top and sides are always twinkling.
-            const twinkle = n % 3 !== 1;
-            bulbs.push({
-              x: p.x, y: p.y, cos: Math.cos(p.a), sin: Math.sin(p.a), ci,
-              twinkle, period: 2.6 + rnd(n, 11) * 2.6, offset: rnd(n, 13) * 12,
-            });
-            n++;
-          }
-        }
-        const s = scale;
-        twinklers = [];
-        // Pre-bake all steady-lit bulbs directly onto base; only the few
-        // twinkling bulbs need to be composited each animation tick.
-        bctx.globalCompositeOperation = "lighter";
-        for (const b of bulbs) {
-          if (!still && b.twinkle) { twinklers.push(b); continue; }
-          bctx.setTransform(dpr * b.cos, dpr * b.sin, -dpr * b.sin, dpr * b.cos, dpr * b.x, dpr * b.y);
-          bctx.drawImage(glows[b.ci], -GLOW * s, (17 - GLOW) * s, GLOW * 2 * s, GLOW * 2 * s);
-        }
-        bctx.globalCompositeOperation = "source-over";
-        for (const b of bulbs) {
-          bctx.setTransform(dpr * b.cos, dpr * b.sin, -dpr * b.sin, dpr * b.cos, dpr * b.x, dpr * b.y);
-          bctx.drawImage((!still && b.twinkle) ? unlit[b.ci] : lit[b.ci], -8 * s, 0, 16 * s, 30 * s);
-        }
-        bctx.setTransform(1, 0, 0, 1, 0, 0);
-      }
-
-      // Steady bulbs stay lit; twinklers smoothly fade down, rest, and bloom back on.
-      const smooth = t => t * t * (3 - 2 * t);
-      function brightness(b, secs) {
-        if (!b.twinkle) return 1;
-        const c = (secs + b.offset) % b.period;
-        return c < 0.55 ? 1 - smooth(c / 0.55) : c < 1.0 ? 0 : c < 1.65 ? smooth((c - 1.0) / 0.65) : 1;
-      }
-
-      function draw(now) {
-        const secs = now / 1000, s = scale;
+      function draw(snap) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(base, 0, 0);
-        if (!twinklers.length) return;
-        ctx.globalCompositeOperation = "lighter";
-        for (const b of twinklers) {
-          const v = brightness(b, secs);
-          b.v = v;
-          if (v < 0.02) continue;
-          ctx.setTransform(dpr * b.cos, dpr * b.sin, -dpr * b.sin, dpr * b.cos, dpr * b.x, dpr * b.y);
-          ctx.globalAlpha = v;
-          ctx.drawImage(glows[b.ci], -GLOW * s, (17 - GLOW) * s, GLOW * 2 * s, GLOW * 2 * s);
-        }
-        ctx.globalCompositeOperation = "source-over";
-        for (const b of twinklers) {
-          if (b.v < 0.02) continue;
-          ctx.setTransform(dpr * b.cos, dpr * b.sin, -dpr * b.sin, dpr * b.cos, dpr * b.x, dpr * b.y);
-          ctx.globalAlpha = b.v;
-          ctx.drawImage(lit[b.ci], -8 * s, 0, 16 * s, 30 * s);
-        }
-        ctx.globalAlpha = 1;
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-      }
-
-      function frame(now) {
-        rafId = 0;
-        if (document.hidden || document.documentElement.dataset.theme === "classic") return;
-        if (now - lastDraw > 32) { lastDraw = now; draw(now); }
-        rafId = requestAnimationFrame(frame);
-      }
-      let resizeQueued = false;
-      addEventListener("resize", () => {
-        if (resizeQueued || document.documentElement.dataset.theme === "classic") return;
-        resizeQueued = true;
-        requestAnimationFrame(() => { resizeQueued = false; layout(); draw(performance.now()); });
-      }, { passive: true });
-      if (document.documentElement.dataset.theme !== "classic") { layout(); draw(performance.now()); }
-      window.addEventListener("nullsapps-theme-change", () => {
-        if (document.documentElement.dataset.theme === "classic") {
-          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-        } else {
-          layout(); draw(performance.now());
-          if (!still && !rafId) rafId = requestAnimationFrame(frame);
-        }
-      });
-      if (still) return;
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && document.documentElement.dataset.theme !== "classic" && !rafId) rafId = requestAnimationFrame(frame);
-      });
-      if (document.documentElement.dataset.theme !== "classic") rafId = requestAnimationFrame(frame);
-    })();
-  </script>
-  <script>
-    // Decorated evergreen trees nestled along the bottom snowbank, wrapped
-    // with realistic fairy light strands, ornaments, and glowing stars.
-    // Static layers are pre-baked; only a subset of tree bulbs gently twinkle.
-    (() => {
-      const canvas = document.querySelector(".trees");
-      const ctx = canvas?.getContext("2d");
-      if (!canvas || !ctx) return;
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const base = document.createElement("canvas");
-      const bctx = base.getContext("2d");
-
-      const lightColors = [
-        [255, 224, 146], // warm incandescent white-gold
-        [255, 188, 76],  // warm amber-gold
-        [255, 68, 64],   // warm ruby red
-        [255, 230, 162], // soft champagne white
-        [54, 212, 124],  // classic emerald
-        [255, 198, 92],  // candlelight gold
-        [82, 162, 255],  // winter blue
-      ];
-      const ornamentColors = [
-        ["#ff5c6a", "#b8142b", "#590814"], // ruby red
-        ["#ffe082", "#d49420", "#6b4308"], // warm gold
-        ["#e2f1ff", "#8eb4d6", "#37506b"], // frost silver
-        ["#6ee7b7", "#158f5e", "#073d28"], // emerald
-      ];
-
-      let width = 0, height = 0, dpr = 1, rafId = 0, lastDraw = 0;
-      let twinklers = [], glowSprites = [];
-
-      const rnd = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
-      const smooth = t => t * t * (3 - 2 * t);
-
-      function makeMiniGlow(c) {
-        const r = 7, k = dpr;
-        const cv = document.createElement("canvas");
-        cv.width = cv.height = Math.ceil(r * 2 * k);
-        const g = cv.getContext("2d");
-        g.scale(k, k);
-        // Soft atmospheric halo around the needle cluster
-        const halo = g.createRadialGradient(r, r, 0, r, r, r);
-        halo.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},0.62)`);
-        halo.addColorStop(0.32, `rgba(${c[0]},${c[1]},${c[2]},0.22)`);
-        halo.addColorStop(0.68, `rgba(${c[0]},${c[1]},${c[2]},0.05)`);
-        halo.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
-        g.fillStyle = halo;
-        g.fillRect(0, 0, r * 2, r * 2);
-        // Tiny jewel-like incandescent filament core
-        const core = g.createRadialGradient(r, r, 0, r, r, 2.2);
-        core.addColorStop(0, "rgba(255,255,250,0.98)");
-        core.addColorStop(0.45, `rgba(${c[0]},${c[1]},${c[2]},0.95)`);
-        core.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
-        g.fillStyle = core;
-        g.beginPath();
-        g.arc(r, r, 2.2, 0, Math.PI * 2);
-        g.fill();
-        return cv;
-      }
-
-      function drawStar(g, x, y, r) {
-        const halo = g.createRadialGradient(x, y, 0, x, y, r * 2.8);
-        halo.addColorStop(0, "rgba(255, 232, 152, 0.56)");
-        halo.addColorStop(0.42, "rgba(255, 198, 86, 0.14)");
-        halo.addColorStop(1, "rgba(255, 198, 86, 0)");
-        g.fillStyle = halo;
-        g.beginPath();
-        g.arc(x, y, r * 2.8, 0, Math.PI * 2);
-        g.fill();
-
-        g.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const ang = -Math.PI / 2 + (i * Math.PI) / 5;
-          const rad = i % 2 === 0 ? r : r * 0.4;
-          const px = x + Math.cos(ang) * rad;
-          const py = y + Math.sin(ang) * rad;
-          if (i === 0) g.moveTo(px, py);
-          else g.lineTo(px, py);
-        }
-        g.closePath();
-        g.fillStyle = "#ffe89e";
-        g.fill();
-      }
-
-      function drawOrnament(g, x, y, r, pal) {
-        const og = g.createRadialGradient(x - r * 0.32, y - r * 0.32, r * 0.1, x, y, r);
-        og.addColorStop(0, pal[0]);
-        og.addColorStop(0.55, pal[1]);
-        og.addColorStop(1, pal[2]);
-        g.fillStyle = og;
-        g.beginPath();
-        g.arc(x, y, r, 0, Math.PI * 2);
-        g.fill();
-        // Tiny specular glass glint
-        g.fillStyle = "rgba(255, 255, 255, 0.68)";
-        g.beginPath();
-        g.arc(x - r * 0.32, y - r * 0.34, Math.max(0.6, r * 0.24), 0, Math.PI * 2);
-        g.fill();
-      }
-
-      function drawTree(g, t, idx) {
-        const { x, baseY, h, w, far, hasStar } = t;
-        const topY = baseY - h;
-        const trunkW = Math.max(4, w * 0.14);
-        const trunkH = Math.max(10, h * 0.13);
-
-        // Dark evergreen trunk nestled into the snowbank
-        const tg = g.createLinearGradient(x - trunkW / 2, 0, x + trunkW / 2, 0);
-        tg.addColorStop(0, "#120b07");
-        tg.addColorStop(0.5, "#281911");
-        tg.addColorStop(1, "#0f0906");
-        g.fillStyle = tg;
-        g.fillRect(x - trunkW / 2, baseY - trunkH, trunkW, trunkH + 10);
-
-        const tiers = h > 130 ? 6 : 5;
-        const foliageBottom = baseY - trunkH * 0.55;
-        const foliageH = foliageBottom - topY;
-
-        // Draw layered spruce boughs from bottom up
-        for (let k = tiers - 1; k >= 0; k--) {
-          const f0 = k / tiers;
-          const f1 = (k + 1.24) / tiers;
-          const ty = topY + f0 * foliageH * 0.88;
-          const by = Math.min(foliageBottom, topY + f1 * foliageH);
-          const halfW = (w * 0.5) * (0.28 + 0.72 * ((k + 1) / tiers));
-          const topHalf = k === 0 ? 0 : halfW * 0.34;
-          const droop = 3 + k * 0.9;
-
-          const fg = g.createLinearGradient(x, ty, x, by + droop);
-          if (far) {
-            fg.addColorStop(0, "#0b291e");
-            fg.addColorStop(0.55, "#071d15");
-            fg.addColorStop(1, "#04120d");
-          } else {
-            fg.addColorStop(0, "#123f2e");
-            fg.addColorStop(0.45, "#0b2b1f");
-            fg.addColorStop(1, "#051710");
-          }
-          g.fillStyle = fg;
-          g.beginPath();
-          g.moveTo(x - topHalf, ty);
-          if (k === 0) g.lineTo(x, ty - 2);
-          else g.lineTo(x + topHalf, ty);
-          g.quadraticCurveTo(x + halfW * 0.65, (ty + by) * 0.52, x + halfW, by);
-          // Scalloped lower pine bough edge
-          const lobes = 4 + (k > 2 ? 2 : 0);
-          for (let j = lobes - 1; j >= 0; j--) {
-            const lx1 = x - halfW + ((j + 1) / lobes) * (halfW * 2);
-            const lx0 = x - halfW + (j / lobes) * (halfW * 2);
-            const mx = (lx0 + lx1) * 0.5;
-            g.quadraticCurveTo(mx, by + droop, lx0, by - (j === 0 ? 0 : 1.5));
-          }
-          g.quadraticCurveTo(x - halfW * 0.65, (ty + by) * 0.52, x - topHalf, ty);
-          g.closePath();
-          g.fill();
-
-          // Soft snow-frosted needle rim along upper bough tips
-          g.strokeStyle = far ? "rgba(195, 224, 240, 0.08)" : "rgba(216, 238, 252, 0.14)";
-          g.lineWidth = 1;
-          g.beginPath();
-          g.moveTo(x - halfW * 0.92, by - 1);
-          g.quadraticCurveTo(x - halfW * 0.45, by + droop * 0.55, x, by + droop * 0.35);
-          g.quadraticCurveTo(x + halfW * 0.45, by + droop * 0.55, x + halfW * 0.92, by - 1);
-          g.stroke();
-        }
-
-        // Realistic spiral-wrapped fairy-light garlands hugging the pine boughs
-        const strands = far ? 4 : 5;
-        for (let s = 0; s < strands; s++) {
-          const p = (s + 0.55) / (strands + 0.35);
-          const tilt = (s % 2 === 0 ? 1 : -1) * foliageH * 0.075;
-          const yMid = topY + p * foliageH * 0.9;
-          const yLeft = Math.max(topY + 6, Math.min(foliageBottom - 5, yMid - tilt));
-          const yRight = Math.max(topY + 6, Math.min(foliageBottom - 5, yMid + tilt));
-          const spanL = (w * 0.42) * Math.min(0.95, 0.18 + ((yLeft - topY) / foliageH) * 0.84);
-          const spanR = (w * 0.42) * Math.min(0.95, 0.18 + ((yRight - topY) / foliageH) * 0.84);
-          const x0 = x - spanL, x1 = x + spanR;
-          const cx = (x0 + x1) * 0.5;
-          const cy = (yLeft + yRight) * 0.5 + 4.5 + s * 1.1;
-
-          // Subtle dark evergreen wire with a whisper of gold garland sheen
-          g.strokeStyle = far ? "rgba(8, 26, 18, 0.65)" : "rgba(6, 20, 14, 0.82)";
-          g.lineWidth = far ? 0.9 : 1.15;
-          g.beginPath();
-          g.moveTo(x0, yLeft);
-          g.quadraticCurveTo(cx, cy, x1, yRight);
-          g.stroke();
-
-          g.strokeStyle = far ? "rgba(250, 214, 130, 0.1)" : "rgba(250, 214, 130, 0.16)";
-          g.lineWidth = 0.65;
-          g.beginPath();
-          g.moveTo(x0, yLeft + 0.5);
-          g.quadraticCurveTo(cx, cy + 0.5, x1, yRight + 0.5);
-          g.stroke();
-
-          // Delicate incandescent fairy bulbs tucked organically along the strand
-          const span = Math.hypot(x1 - x0, yRight - yLeft);
-          const count = Math.max(3, Math.round(span / (far ? 13 : 9.5)));
-          for (let b = 0; b < count; b++) {
-            const seed = idx * 53 + s * 17 + b;
-            const jitterU = (rnd(seed, 1) - 0.5) * (0.45 / count);
-            const u = Math.max(0.06, Math.min(0.94, (b + 0.5) / count + jitterU));
-            const inv = 1 - u;
-            const bx = inv * inv * x0 + 2 * inv * u * cx + u * u * x1;
-            const by = inv * inv * yLeft + 2 * inv * u * cy + u * u * yRight + (rnd(seed, 2) - 0.5) * 2.2;
-            const ci = seed % lightColors.length;
-            const isTwinkle = !still && (seed % 3 !== 0);
-            const r = (far ? 4.8 : 6.0) + rnd(seed, 4) * 1.1;
-            if (isTwinkle) {
-              twinklers.push({
-                x: bx, y: by, ci, r,
-                alpha: far ? 0.62 : 0.92,
-                period: 2.0 + rnd(seed, 3) * 2.8,
-                offset: rnd(seed, 7) * 10,
-              });
-              // Subtle unlit glass bead on base
-              g.fillStyle = "rgba(255, 240, 200, 0.18)";
-              g.beginPath();
-              g.arc(bx, by, 0.95, 0, Math.PI * 2);
-              g.fill();
-            } else {
-              g.save();
-              g.globalCompositeOperation = "lighter";
-              g.globalAlpha = far ? 0.58 : 0.88;
-              g.drawImage(glowSprites[ci], bx - r, by - r, r * 2, r * 2);
-              g.restore();
-            }
-          }
-        }
-
-        // Glossy glass bauble ornaments nestled between light strands
-        const ornCount = far ? 3 : (h > 130 ? 8 : 6);
-        for (let o = 0; o < ornCount; o++) {
-          const seed = idx * 29 + o * 7;
-          const p = 0.24 + ((o + 0.4) / ornCount) * 0.66;
-          const maxSpan = (w * 0.36) * p;
-          const side = (o % 2 === 0 ? -1 : 1) * (0.25 + rnd(seed, 5) * 0.66);
-          const ox = x + side * maxSpan;
-          const oy = topY + p * foliageH;
-          const or = (far ? 1.9 : 2.5) + rnd(seed, 9) * 0.75;
-          drawOrnament(g, ox, oy, or, ornamentColors[seed % ornamentColors.length]);
-        }
-
-        // Glowing warm star topper on featured trees
-        if (hasStar) drawStar(g, x, topY - 2, far ? 3.8 : 4.8);
-      }
-
-      function layout() {
-        width = canvas.clientWidth;
-        height = canvas.clientHeight;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = base.width = Math.max(1, Math.round(width * dpr));
-        canvas.height = base.height = Math.max(1, Math.round(height * dpr));
-        glowSprites = lightColors.map(makeMiniGlow);
-        twinklers = [];
-
-        bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        bctx.clearRect(0, 0, width, height);
-
-        const mobile = width < 600;
-        const spacing = mobile ? 76 : 94;
-        const count = Math.max(5, Math.round(width / spacing));
-        const step = width / count;
-        const trees = [];
-
-        for (let i = 0; i < count; i++) {
-          const jitter = (rnd(i, 2) - 0.5) * step * 0.42;
-          const x = Math.max(22, Math.min(width - 22, (i + 0.5) * step + jitter));
-          // Slightly taller trees framing left/right sides, cozy medium trees across center
-          const edgeDist = Math.abs((x / width) - 0.5) * 2;
-          const far = i % 2 === 1;
-          const minH = mobile ? (far ? 58 : 74) : (far ? 78 : 96);
-          const extra = mobile ? 36 : 72;
-          const h = minH + rnd(i, 4) * extra * (0.45 + 0.65 * edgeDist);
-          const w = h * (0.48 + rnd(i, 6) * 0.14);
-          const baseY = height - (mobile ? 6 : 10) + (far ? -4 : 2);
-          const hasStar = !far && (edgeDist > 0.35 || i % 3 === 0);
-          trees.push({ x, baseY, h, w, far, hasStar, idx: i });
-        }
-        // Draw background trees first, then foreground decorated trees
-        trees.sort((a, b) => Number(b.far) - Number(a.far));
-        for (const t of trees) drawTree(bctx, t, t.idx);
-        bctx.setTransform(1, 0, 0, 1, 0, 0);
-      }
-
-      function draw(now) {
-        const secs = now / 1000;
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(base, 0, 0);
-        if (!twinklers.length) return;
+        ctx.drawImage(unlit, 0, 0);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.globalCompositeOperation = "lighter";
-        for (const b of twinklers) {
-          const c = (secs + b.offset) % b.period;
-          const v = c < 0.5 ? 1 - smooth(c / 0.5) : c < 0.9 ? 0.08 : c < 1.5 ? 0.08 + 0.92 * smooth((c - 0.9) / 0.6) : 1;
-          ctx.globalAlpha = v * b.alpha;
-          ctx.drawImage(glowSprites[b.ci], b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+        const size = pitch * 3;
+        for (let ink = INKS.length - 1; ink >= 0; ink--) {
+          const have = level[ink], want = goal[ink];
+          for (let i = 0; i < have.length; i++) {
+            // Quick to light, slower to go dark, like the real thing.
+            const v = have[i] = snap ? want[i] : have[i] + (want[i] - have[i]) * (want[i] > have[i] ? 0.55 : 0.2);
+            if (v < 0.03) continue;
+            ctx.globalAlpha = v;
+            ctx.drawImage(lamps[ink], originX + (i % cols - 1) * pitch, (Math.floor(i / cols) - 1) * pitch, size, size);
+          }
         }
         ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = "source-over";
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
       }
 
+      let rafId = 0, last = 0, onScreen = true;
       function frame(now) {
         rafId = 0;
-        if (document.hidden || document.documentElement.dataset.theme === "classic") return;
-        if (now - lastDraw > 45) { lastDraw = now; draw(now); }
+        if (document.hidden || !onScreen) return;
+        if (now - last > 31) {
+          // After a pause, carry on from where the wall left off.
+          if (last && now - last > 500) { sceneAt += now - last; nextAt += now - last; }
+          last = now;
+          type(now);
+          compose(now);
+          draw(false);
+        }
         rafId = requestAnimationFrame(frame);
       }
-      let resizeQueued = false;
+      const start = () => { if (!still && !rafId && !document.hidden && onScreen) rafId = requestAnimationFrame(frame); };
+
+      layout();
+      nextAt = performance.now() + 4200;
+      sceneAt = performance.now() - 1200;
+      compose(performance.now());
+      draw(true);
+
+      let width = wall.clientWidth;
       addEventListener("resize", () => {
-        if (resizeQueued || document.documentElement.dataset.theme === "classic") return;
-        resizeQueued = true;
-        requestAnimationFrame(() => { resizeQueued = false; layout(); draw(performance.now()); });
+        if (wall.clientWidth === width) return;
+        width = wall.clientWidth;
+        layout();
+        compose(performance.now());
+        draw(true);
       }, { passive: true });
-      if (document.documentElement.dataset.theme !== "classic") { layout(); draw(performance.now()); }
-      window.addEventListener("nullsapps-theme-change", () => {
-        if (document.documentElement.dataset.theme === "classic") {
-          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-        } else {
-          layout(); draw(performance.now());
-          if (!still && !rafId) rafId = requestAnimationFrame(frame);
-        }
-      });
       if (still) return;
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && document.documentElement.dataset.theme !== "classic" && !rafId) rafId = requestAnimationFrame(frame);
-      });
-      if (document.documentElement.dataset.theme !== "classic") rafId = requestAnimationFrame(frame);
+      wall.addEventListener("pointermove", event => {
+        if (event.pointerType === "touch") return;
+        const box = canvas.getBoundingClientRect();
+        pointer.x = Math.floor((event.clientX - box.left - originX) / pitch);
+        pointer.y = Math.floor((event.clientY - box.top) / pitch);
+      }, { passive: true });
+      wall.addEventListener("pointerleave", () => { pointer.x = pointer.y = -99; });
+      document.addEventListener("visibilitychange", start);
+      new IntersectionObserver(entries => { onScreen = entries[entries.length - 1].isIntersecting; start(); }).observe(wall);
+      start();
     })();
   </script>
 </body>
