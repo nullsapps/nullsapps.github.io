@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Null’s Apps icon</title>
+<!--
+  Draws the Null's Apps icon: the N of the signature on the site, running from
+  Lineup's red to NullSign's blue. The letter is from Mr Dafoe by
+  Alejandro Paul (SIL Open Font License).
+
+  Open this file in a browser and click a picture to save it, then put it in
+  assets/. The squares are left unrounded, as phones round them themselves; only
+  the browser tab's copy is rounded here. The two for the web app are drawn
+  smaller, as Android may crop them to a circle.
+-->
+<style>
+  body { margin: 0; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; background: #3a3d44; }
+  canvas { display: block; }
+</style>
+<script>
+  const RED = "#fa3e4e", BLUE = "#3e98fa";
+  const ICONS = [
+    { name: "icon-512.png", size: 512, scale: 0.05 },
+    { name: "icon-192.png", size: 192, scale: 0.05 },
+    { name: "apple-touch-icon.png", size: 180, scale: 0.057 },
+    { name: "favicon.png", size: 64, scale: 0.064, tab: true },
+  ];
+  // x from -374 to 970, y from -671 to 217.
+  const N = new Path2D("M486 -647Q515 -671 552 -671Q589 -671 589 -656Q589 -650 580 -638Q572 -620 505 -502Q330 -196 330 -94Q330 -86 334 -86Q340 -86 354 -106Q395 -177 459 -269Q523 -361 580 -431Q637 -501 709 -562Q781 -623 840 -638Q938 -654 967 -654Q970 -653 970 -649Q970 -646 959 -640Q846 -577 679 -400Q511 -224 376 -38Q340 23 320 38Q300 53 272 53Q220 53 220 -57Q220 -105 239 -155Q309 -342 370 -423Q404 -473 404 -478Q404 -481 392 -466Q143 -153 40 -56Q-31 18 -121 96Q-211 174 -265 203Q-282 217 -301 217Q-320 217 -347 201Q-374 185 -374 164Q-374 153 -362 144L-198 6Q-183 -7 -179 -7Q-176 -7 -176 -3Q-176 0 -179 6Q-182 12 -188 19Q-195 26 -202 32L-219 50Q-250 81 -250 85Q-250 88 -248 88Q-246 88 -238 82Q-142 16 39 -166Q220 -349 353 -498L486 -647Z");
+  function draw({ size, scale, tab }) {
+    // Drawn four times too big and shrunk in halves, for clean edges.
+    let big = document.createElement("canvas"), g = big.getContext("2d");
+    big.width = big.height = size * 4;
+    g.scale(size * 4 / 100, size * 4 / 100);
+    if (tab) {
+      g.beginPath();
+      g.roundRect(0, 0, 100, 100, 22.5);
+      g.clip();
+    }
+    const back = g.createLinearGradient(0, 0, 0, 100);
+    back.addColorStop(0, "#22252b");
+    back.addColorStop(1, "#0c0d0f");
+    g.fillStyle = back;
+    g.fillRect(0, 0, 100, 100);
+
+    g.translate(50, 50);
+    g.scale(scale, scale);
+    g.translate(-298, 227);
+    const run = g.createLinearGradient(-300, 100, 900, -560);
+    run.addColorStop(0.08, RED);
+    run.addColorStop(0.92, BLUE);
+    g.fillStyle = run;
+    g.fill(N);
+
+    while (big.width > size) {
+      const half = document.createElement("canvas"), h = half.getContext("2d");
+      half.width = half.height = big.width / 2;
+      h.imageSmoothingQuality = "high";
+      h.drawImage(big, 0, 0, half.width, half.width);
+      big = half;
+    }
+    return big;
+  }
+
+  addEventListener("DOMContentLoaded", () => {
+    for (const icon of ICONS) {
+      const link = document.createElement("a"), picture = draw(icon);
+      link.download = icon.name;
+      link.href = picture.toDataURL("image/png");
+      link.title = icon.name;
+      link.append(picture);
+      document.body.append(link);
+    }
+  });
+</script>
+</html>

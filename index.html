@@ -1305,7 +1305,7 @@
       // The pen waits out its lag, in seconds, while the last picture fades.
       const VERBS = [
         { text: "Stream", ink: RED, scene: signal, lag: 0 },
-        { text: "Sign", ink: BLUE, over: signature, lag: 1.15 },
+        { text: "Sign", ink: BLUE, over: signature, lag: 0.95 },
       ];
 
       const layer = () => { const cv = document.createElement("canvas"); return { cv, g: cv.getContext("2d") }; };
@@ -1412,118 +1412,136 @@
         }
       }
 
-      // Sign: "NullSign" in smooth ink. Each stroke of the pen is a starting
-      // point and then curves, on a pad 352 wide and 126 tall.
-      const PAD = { w: 352, h: 126 };
-      const STROKES = [
-        "14 70, 6 72 4 84 13 85, 26 86 36 44 47 12, 48 9 51 9 51 13, 53 36 55 62 60 80, 61 84 64 83 65 79, 72 52 80 26 90 11, 95 3 104 2 107 8",
-        "90 56, 86 66 80 82 88 83, 98 84 106 66 111 53, 107 66 102 82 110 83, 124 84 146 34 144 14, 143 4 135 6 131 18, 125 38 119 82 131 83, 146 84 168 34 166 14, 165 4 157 6 153 18, 147 38 141 82 153 83, 163 84 172 74 178 66",
-        "222 20, 224 6 210 2 201 11, 190 23 199 36 206 48, 214 62 206 84 188 84, 176 84 171 74 179 68",
-        "214 72, 222 68 228 60 231 53, 227 66 221 82 229 83, 237 84 246 70 252 62",
-        "237 37, 237.3 37.5 237.7 38 238 38.5",
-        "277 56, 268 48 256 56 252 68, 249 80 256 86 264 80, 271 74 276 63 279 54, 274 74 268 98 260 110, 252 121 241 116 247 107, 254 97 276 86 286 74, 291 67 294 60 296 54, 293 64 290 74 287 83, 293 68 302 53 310 54, 318 55 309 72 309 79, 309 88 322 82 332 74, 344 64 356 72 344 88, 326 114 270 119 200 117, 150 115 100 117 60 123",
-      ];
-      // Each step: where the pen is, how wide its line, when it gets there, and
-      // whether it was on the paper. Pens slow down for tight turns.
-      const WRITE = 3, FLICK = 0.65;
-      const INK_PATH = [];
-      {
-        let clock = 0, split = 0;
-        STROKES.forEach((stroke, n) => {
-          const nums = stroke.match(/[\d.]+/g).map(Number), steps = [];
-          let [x, y] = nums, heading = null, press = 0, far = 0;
-          if (n) clock += 14;
-          steps.push({ x, y, down: false, at: clock, press, far });
-          for (let i = 2; i < nums.length; i += 6) {
-            // The last two curves are the flourish under the name.
-            if (n === STROKES.length - 1 && i === nums.length - 12) split = clock;
-            const [ax, ay, bx, by, cx, cy] = nums.slice(i, i + 6), x0 = x, y0 = y;
-            const count = Math.ceil((Math.hypot(ax - x0, ay - y0) + Math.hypot(bx - ax, by - ay) + Math.hypot(cx - bx, cy - by)) * 1.2);
-            for (let k = 1; k <= count; k++) {
-              const u = k / count, v = 1 - u, wasX = x, wasY = y;
-              x = v * v * v * x0 + 3 * v * v * u * ax + 3 * v * u * u * bx + u * u * u * cx;
-              y = v * v * v * y0 + 3 * v * v * u * ay + 3 * v * u * u * by + u * u * u * cy;
-              const step = Math.hypot(x - wasX, y - wasY) || 0.01, way = Math.atan2(y - wasY, x - wasX);
-              const turn = heading === null ? 0 : Math.abs(Math.atan2(Math.sin(way - heading), Math.cos(way - heading)));
+      // Sign: "NullSign", written out. The letters are from Mr Dafoe by Alejandro Paul
+      // (SIL Open Font License), 1000 units to the em, set a little looser. Each has its outline, and
+      // the way a pen goes through it: x, y and how far the ink reaches there.
+      const LETTERS = {
+        "N": {
+          shape: "M486 -647Q515 -671 552 -671Q589 -671 589 -656Q589 -650 580 -638Q572 -620 505 -502Q330 -196 330 -94Q330 -86 334 -86Q340 -86 354 -106Q395 -177 459 -269Q523 -361 580 -431Q637 -501 709 -562Q781 -623 840 -638Q938 -654 967 -654Q970 -653 970 -649Q970 -646 959 -640Q846 -577 679 -400Q511 -224 376 -38Q340 23 320 38Q300 53 272 53Q220 53 220 -57Q220 -105 239 -155Q309 -342 370 -423Q404 -473 404 -478Q404 -481 392 -466Q143 -153 40 -56Q-31 18 -121 96Q-211 174 -265 203Q-282 217 -301 217Q-320 217 -347 201Q-374 185 -374 164Q-374 153 -362 144L-198 6Q-183 -7 -179 -7Q-176 -7 -176 -3Q-176 0 -179 6Q-182 12 -188 19Q-195 26 -202 32L-219 50Q-250 81 -250 85Q-250 88 -248 88Q-246 88 -238 82Q-142 16 39 -166Q220 -349 353 -498L486 -647Z",
+          pen: "-182 -3 44, -250 55 40, -320 125 40, -335 165 64, -270 140 64, -180 85 59, -100 25 48, 0 -70 47, 100 -175 46, 200 -285 56, 300 -395 56, 400 -512 53, 500 -620 47, 552 -635 47, 520 -575 37, 470 -490 49, 400 -370 58, 340 -265 58, 295 -170 56, 270 -80 54, 275 -5 61, 320 -35 61, 385 -120 52, 446 -200 50, 525 -300 51, 615 -400 54, 707 -495 54, 800 -575 54, 880 -625 46, 965 -650 34",
+        },
+        "u": {
+          shape: "M264 -89Q413 -169 592 -302Q601 -295 601 -285Q601 -275 591 -266Q581 -257 563 -240Q544 -223 492 -179Q440 -135 395 -99Q277 -4 221 13Q203 18 182 18Q148 18 148 -35Q148 -46 158 -68Q167 -90 169 -93Q170 -97 171 -99Q172 -101 173 -102Q174 -104 174 -106Q174 -108 168 -108Q163 -108 135 -81Q107 -55 89 -39Q70 -23 47 -9Q23 5 8 5Q-32 5 -32 -32Q-32 -54 -17 -86Q18 -160 88 -234Q158 -308 188 -309Q199 -309 208 -301Q217 -293 217 -283Q217 -273 197 -253Q177 -233 147 -201Q116 -170 104 -149Q91 -128 91 -121Q91 -114 99 -114Q107 -114 128 -127Q185 -166 259 -223Q332 -280 353 -306Q358 -324 383 -324Q431 -324 431 -307Q431 -300 384 -255Q243 -120 243 -88Q243 -83 248 -83Q252 -83 264 -89Z",
+          pen: "190 -285 39, 130 -225 44, 60 -140 44, 15 -65 49, 20 -30 49, 90 -65 60, 180 -140 60, 280 -225 32, 390 -303 43, 320 -225 43, 255 -150 47, 215 -85 60, 205 -25 61, 250 -28 60, 340 -80 52, 430 -145 49, 520 -208 41, 600 -272 38",
+        },
+        "l": {
+          shape: "M134 -66Q167 -66 265 -125Q362 -184 442 -243L523 -302Q532 -295 532 -285Q532 -275 522 -266Q512 -257 494 -240Q475 -223 423 -179Q371 -135 326 -99Q208 -4 152 13Q134 18 115 18Q96 18 85 15Q74 12 61 2Q35 -20 35 -96Q35 -117 53 -160Q71 -203 113 -264Q154 -325 210 -386Q265 -447 351 -508Q436 -569 533 -607Q548 -612 560 -612Q572 -612 582 -601Q592 -591 596 -580L601 -570Q601 -547 530 -469Q457 -388 362 -314Q266 -241 184 -189Q117 -145 117 -97Q117 -66 134 -66ZM224 -273Q249 -273 376 -396Q502 -519 502 -533L501 -535L484 -527Q432 -493 346 -411Q259 -329 226 -283Q222 -278 222 -275Q222 -273 224 -273Z",
+          pen: "210 -235 55, 300 -300 46, 400 -392 41, 500 -490 41, 565 -575 40, 500 -565 37, 400 -507 47, 300 -428 48, 200 -318 54, 130 -200 55, 80 -100 55, 85 -30 52, 130 -20 49, 200 -45 48, 300 -112 42, 400 -187 33, 500 -268 26, 600 -350 18",
+        },
+        "i": {
+          shape: "M111 -101Q103 -87 103 -76Q103 -65 115 -65Q122 -65 139 -71Q326 -169 505 -302Q514 -295 514 -285Q514 -275 504 -266Q494 -257 476 -240Q457 -223 405 -179Q353 -135 308 -99Q190 -4 134 13Q116 18 95 18Q18 18 18 -64Q18 -96 53 -155Q88 -215 125 -260Q162 -306 174 -311Q192 -322 213 -322Q234 -322 253 -314Q259 -311 259 -306Q259 -301 250 -291Q240 -281 221 -260Q201 -239 163 -187Q124 -136 111 -101Z",
+          pen: "215 -300 51, 165 -235 52, 110 -160 52, 65 -85 51, 65 -30 47, 110 -22 47, 200 -62 47, 300 -128 42, 400 -203 34, 512 -300 26",
+        },
+        ".": {
+          shape: "M351 -495Q361 -495 364 -491Q378 -474 378 -463Q378 -453 372 -445Q366 -438 358 -428Q349 -419 324 -402Q298 -386 274 -386Q256 -389 256 -408Q256 -438 292 -466Q328 -495 351 -495Z",
+          pen: "352 -465 42, 320 -440 43, 285 -412 43",
+        },
+        "S": {
+          shape: "M413 -247L311 -243Q217 -243 185 -249Q152 -256 127 -265Q101 -274 86 -286Q49 -314 49 -361Q49 -375 66 -403Q83 -431 125 -469Q166 -508 224 -542Q281 -577 375 -603Q469 -629 579 -633Q618 -633 662 -623Q705 -614 734 -601Q762 -588 784 -561Q806 -535 806 -500Q806 -472 752 -440Q692 -404 594 -404Q495 -404 495 -418Q495 -429 553 -444Q610 -459 668 -479Q726 -499 726 -524Q726 -537 682 -537Q392 -537 184 -387Q145 -358 145 -337Q145 -304 353 -304Q540 -302 540 -204Q540 -134 445 -71Q350 -8 222 27Q93 62 -20 63Q-73 63 -132 35Q-191 7 -191 -33Q-191 -46 -169 -47Q-51 -60 -18 -75Q-10 -77 -5 -77Q0 -77 0 -75Q0 -71 -12 -62Q-23 -56 -36 -51Q-64 -41 -64 -38Q-64 -35 -44 -35Q-24 -35 57 -51Q138 -67 231 -92Q323 -117 394 -154Q465 -191 465 -225Q465 -247 413 -247Z",
+          pen: "500 -420 34, 600 -425 44, 700 -450 47, 765 -500 47, 755 -555 49, 690 -585 59, 580 -588 60, 450 -565 68, 300 -510 71, 180 -430 71, 100 -350 70, 130 -300 53, 220 -278 38, 320 -275 36, 420 -275 47, 495 -245 50, 505 -190 61, 440 -115 69, 300 -45 75, 150 0 75, 0 15 74, -100 5 51, -155 -20 43, -60 -55 48, -5 -74 64",
+        },
+        "g": {
+          shape: "M-187 374Q-208 374 -229 365Q-269 348 -269 302Q-269 244 -160 166Q-52 87 1 87Q9 87 9 90Q9 93 -1 100Q-87 159 -157 228Q-228 296 -228 325Q-228 329 -222 329Q-216 329 -196 316Q-148 282 -60 192Q37 84 59 54Q98 1 152 -56L172 -77Q173 -79 175 -81Q177 -83 180 -88Q188 -101 187 -101Q184 -101 174 -91Q164 -81 146 -63Q127 -46 83 -16Q39 13 12 13Q-15 13 -30 -5Q-45 -23 -45 -43Q-45 -64 -19 -105Q7 -146 49 -194Q91 -242 158 -283Q224 -324 294 -332Q335 -323 347 -303Q349 -304 355 -304Q361 -304 376 -292Q390 -281 390 -271Q390 -262 382 -254Q373 -246 288 -131Q203 -17 174 26Q144 69 132 89Q120 108 83 158Q45 208 7 249Q-31 289 -84 327Q-138 364 -187 374ZM65 -81Q91 -83 156 -129Q220 -175 273 -221Q325 -267 325 -274Q325 -276 321 -276Q269 -265 205 -221Q141 -177 101 -136Q61 -95 61 -84Q61 -81 65 -81Z",
+          pen: "348 -305 41, 270 -300 45, 180 -255 53, 90 -195 54, 20 -115 54, -10 -50 44, 15 -15 41, 70 -50 48, 160 -115 48, 250 -190 39, 345 -270 48, 240 -120 42, 140 5 44, 95 70 50, 10 175 50, -70 260 50, -140 320 46, -200 350 41, -245 325 34, -245 280 37, -190 215 37, -110 150 35, -40 105 43, 5 90 43",
+        },
+        "n": {
+          shape: "M219 -331Q227 -331 246 -323Q264 -315 264 -305Q264 -298 259 -291L184 -187Q171 -171 171 -169Q171 -167 172 -167L177 -170Q293 -251 368 -312Q382 -322 392 -322Q401 -322 404 -320L432 -312Q442 -307 442 -299Q442 -291 438 -286Q419 -265 395 -238Q370 -212 358 -198Q346 -185 331 -168Q316 -151 310 -142Q303 -133 295 -121Q287 -110 284 -102Q278 -79 278 -62Q278 -53 290 -53Q301 -53 332 -67Q362 -81 405 -110Q447 -139 518 -192Q588 -246 641 -283Q650 -276 650 -266Q650 -256 641 -248Q609 -217 560 -170Q511 -124 411 -46Q310 32 270 32Q193 32 193 -50Q193 -81 217 -115L260 -174Q266 -183 266 -184Q266 -186 260 -181Q86 -36 38 -11Q30 -6 18 -6Q-15 -6 -15 -36Q-15 -46 -10 -54Q64 -122 94 -165Q118 -189 145 -232Q171 -275 190 -303Q208 -331 219 -331Z",
+          pen: "225 -305 41, 170 -220 39, 110 -135 36, 50 -70 37, 10 -25 37, 100 -85 31, 200 -160 38, 300 -235 38, 400 -298 45, 330 -210 45, 270 -130 50, 240 -60 51, 255 -5 52, 310 -10 52, 400 -68 48, 480 -125 37, 560 -190 36, 645 -262 31",
+        },
+      };
+      // Which letter goes where, in the order they're written: the dot is last.
+      const NAME = [["N", 0], ["u", 540], ["l", 965], ["l", 1345], ["S", 1790], ["i", 2375], ["g", 2690], ["n", 2975], [".", 2375]];
+      const PAD = { x: -374, y: -671, w: 3999, h: 1045 };
+      const WRITE = 2.6;
+      let inkLength = 0;
+      const INK = NAME.map(([name, x], n) => {
+        const { shape, pen } = LETTERS[name], points = pen.split(", ").map(point => point.split(" ").map(Number)), steps = [];
+        const at = i => points[Math.max(0, Math.min(points.length - 1, i))];
+        // The pen lifts between letters, and goes back for the dot.
+        if (n) inkLength += name === "." ? 700 : 90;
+        const from = inkLength;
+        let was = null, heading = null;
+        for (let i = 0; i < points.length - 1; i++) {
+          const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+          for (let k = i ? 1 : 0; k <= 12; k++) {
+            const u = k / 12, curve = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u);
+            const step = { x: curve(0), y: curve(1), r: mix(b[2], c[2], u), at: inkLength };
+            if (was) {
+              const way = Math.atan2(step.y - was.y, step.x - was.x), turn = heading === null ? 0 : Math.abs(Math.atan2(Math.sin(way - heading), Math.cos(way - heading)));
+              // A hand slows down into a turn.
+              inkLength += Math.hypot(step.x - was.x, step.y - was.y) + Math.min(0.6, turn) * 90;
+              step.at = inkLength;
               heading = way;
-              far += step;
-              clock += step + Math.min(0.5, turn) * 5;
-              // Heavier on the way down, lighter on the way up.
-              press += (Math.max(0, (y - wasY) / step) - press) * (1 - Math.exp(-step * 0.38));
-              steps.push({ x, y, down: true, at: clock, press, far });
             }
+            steps.push(was = step);
           }
-          // Strokes taper in and out.
-          for (const step of steps) {
-            const ends = Math.min(1, step.far / 3, (far - step.far) / 5);
-            step.wide = (1.6 + 3.2 * step.press) * (far < 4 ? 1 : 0.45 + 0.55 * ends);
-          }
-          INK_PATH.push(...steps);
-        });
-        // The letters take their time; the flourish is one quick flick.
-        const end = INK_PATH.at(-1).at;
-        for (const step of INK_PATH) step.at = step.at <= split ? step.at / split * WRITE : WRITE + (1 - Math.pow(1 - (step.at - split) / (end - split), 0.55)) * FLICK;
-      }
-      // The ink stays on its own sheet, so each step is only drawn once.
+        }
+        return { x, from, to: inkLength, steps, shape: new Path2D(shape) };
+      });
+      // Finished letters stay on their own sheet. The one being written is
+      // filled in, then cut down to where the pen has been.
       const pen = {
-        sheet: layer(), wet: layer(), done: 0,
+        sheet: layer(), wet: layer(), been: layer(), letter: 0, step: 0,
+        clear(sheet) {
+          sheet.g.setTransform(1, 0, 0, 1, 0, 0);
+          sheet.g.clearRect(0, 0, sheet.cv.width, sheet.cv.height);
+        },
         reset() {
-          this.done = 0;
-          for (const { cv, g } of [this.sheet, this.wet]) {
-            cv.width = canvas.width;
-            cv.height = canvas.height;
-            g.setTransform(dpr, 0, 0, dpr, 0, 0);
+          this.letter = this.step = 0;
+          for (const sheet of [this.sheet, this.wet, this.been]) {
+            sheet.cv.width = canvas.width;
+            sheet.cv.height = canvas.height;
           }
         },
       };
       function signature(t, ink, shown) {
         const x = originX + box.x * pitch, y = originY + box.y * pitch, w = box.w * pitch, h = box.h * pitch;
-        const scale = Math.min(w / PAD.w, h / PAD.h), x0 = x + (w - PAD.w * scale) / 2, y0 = y + (h - PAD.h * scale) / 2;
-        const { sheet, wet } = pen;
-        if (pen.done && (t < 0 || INK_PATH[pen.done - 1].at > t)) pen.reset();
-        sheet.g.strokeStyle = `rgb(${ink})`;
-        sheet.g.lineCap = "round";
-        while (pen.done < INK_PATH.length && INK_PATH[pen.done].at <= t) {
-          const step = INK_PATH[pen.done], was = INK_PATH[pen.done - 1];
-          pen.done++;
-          if (!step.down) continue;
-          sheet.g.lineWidth = Math.max(0.8, step.wide * scale);
-          sheet.g.beginPath();
-          sheet.g.moveTo(x0 + was.x * scale, y0 + was.y * scale);
-          sheet.g.lineTo(x0 + step.x * scale, y0 + step.y * scale);
-          sheet.g.stroke();
+        const scale = Math.min(w / PAD.w, h / PAD.h), x0 = x + (w - PAD.w * scale) / 2 - PAD.x * scale, y0 = y + (h - PAD.h * scale) / 2 - PAD.y * scale;
+        const { sheet, wet, been } = pen, u = clamp(t / WRITE), far = t <= 0 ? -1 : mix(u, smooth(u), 0.6) * inkLength;
+        const place = (g, letter) => g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (x0 + letter.x * scale), dpr * y0);
+        const fill = (g, letter) => {
+          place(g, letter);
+          g.fillStyle = `rgb(${ink})`;
+          g.fill(letter.shape);
+        };
+        if ((pen.letter || pen.step) && far < (pen.letter ? INK[pen.letter - 1].to : 0)) pen.reset();
+        while (pen.letter < INK.length && INK[pen.letter].to <= far + 0.01) {
+          fill(sheet.g, INK[pen.letter]);
+          pen.clear(been);
+          pen.letter++;
+          pen.step = 0;
         }
-        const { g } = wet;
-        g.clearRect(0, 0, wet.cv.width, wet.cv.height);
-        g.drawImage(sheet.cv, 0, 0, sheet.cv.width / dpr, sheet.cv.height / dpr);
-        // Once it's signed, light passes over the ink.
-        const shine = (t - WRITE - FLICK - 0.15) / 1.4;
-        if (shine > 0 && shine < 1) {
-          const at = mix(x0 - 90, x0 + PAD.w * scale + 90, smooth(shine));
-          const sheen = g.createLinearGradient(at - 70, 0, at + 70, 40);
-          sheen.addColorStop(0, `rgba(${WHITE},0)`);
-          sheen.addColorStop(0.5, `rgba(${WHITE},0.7)`);
-          sheen.addColorStop(1, `rgba(${WHITE},0)`);
-          g.globalCompositeOperation = "source-atop";
-          g.fillStyle = sheen;
-          g.fillRect(0, 0, wet.cv.width, wet.cv.height);
-          g.globalCompositeOperation = "source-over";
+        pen.clear(wet);
+        const letter = INK[pen.letter];
+        if (letter && far >= letter.from) {
+          const { g } = been, { steps } = letter;
+          place(g, letter);
+          g.lineCap = "round";
+          const line = (a, b) => {
+            g.lineWidth = b.r * 2;
+            g.beginPath();
+            g.moveTo(a.x, a.y);
+            g.lineTo(b.x, b.y);
+            g.stroke();
+          };
+          while (pen.step < steps.length - 1 && steps[pen.step + 1].at <= far) line(steps[pen.step], steps[++pen.step]);
+          // The last bit of the way, so the tip moves smoothly.
+          const a = steps[pen.step], b = steps[pen.step + 1];
+          if (b) {
+            const part = clamp((far - a.at) / (b.at - a.at || 1));
+            line(a, { x: mix(a.x, b.x, part), y: mix(a.y, b.y, part), r: mix(a.r, b.r, part) });
+          }
+          fill(wet.g, letter);
+          wet.g.setTransform(1, 0, 0, 1, 0, 0);
+          wet.g.globalCompositeOperation = "destination-in";
+          wet.g.drawImage(been.cv, 0, 0);
+          wet.g.globalCompositeOperation = "source-over";
         }
+        wet.g.setTransform(1, 0, 0, 1, 0, 0);
+        wet.g.drawImage(sheet.cv, 0, 0);
         ctx.globalAlpha = shown;
         ctx.drawImage(wet.cv, 0, 0, wet.cv.width / dpr, wet.cv.height / dpr);
         ctx.globalAlpha = 1;
-        // The tip of the pen glows, then goes out.
-        const tip = INK_PATH[Math.max(0, pen.done - 1)], v = clamp((t + 0.1) / 0.2) * clamp(1 - (t - WRITE - FLICK) / 0.3);
-        if (v > 0) {
-          const px = x0 + tip.x * scale, py = y0 + tip.y * scale, reach = 9 * scale;
-          const glow = ctx.createRadialGradient(px, py, 0, px, py, reach);
-          glow.addColorStop(0, `rgba(${WHITE},${v})`);
-          glow.addColorStop(0.24, `rgba(${WHITE},${0.9 * v})`);
-          glow.addColorStop(0.36, `rgba(${ink},${0.35 * v})`);
-          glow.addColorStop(1, `rgba(${ink},0)`);
-          ctx.fillStyle = glow;
-          ctx.fillRect(px - reach, py - reach, reach * 2, reach * 2);
-        }
       }
 
       // Fades what's drawn so far, from one opacity to another along a line.
