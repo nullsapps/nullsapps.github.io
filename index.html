@@ -649,7 +649,7 @@
   </header>
 
   <section class="wall" id="top" aria-label="Null’s Apps">
-    <h1 class="sr-only">Null’s Apps: watch, stream, follow and sign it your way.</h1>
+    <h1 class="sr-only">Null’s Apps: stream and sign it your way.</h1>
     <canvas class="wall-canvas" aria-hidden="true"></canvas>
   </section>
 
@@ -1287,9 +1287,8 @@
   </script>
   <script>
     // The LED wall: a fine-pitch display across the page. The headline's verb
-    // changes, and each verb brings its own moving picture: a broadcast going
-    // out for Watch, a signal for Stream, a ball in play for Follow, a
-    // signature for Sign. Lineup's verbs light up red and NullSign's blue.
+    // changes, and each verb brings its own moving picture: a signal for
+    // Stream, in Lineup's red, and a signature for Sign, in NullSign's blue.
     // Everything is painted on a tiny canvas, one pixel to a dot, which is then
     // blown up through a mask of round dots. Reduced motion gets one still frame.
     (() => {
@@ -1303,9 +1302,7 @@
       const REST = "it your way";
       // A picture with spill runs past its frame and fades out by the headline.
       const VERBS = [
-        { text: "Watch", ink: RED, scene: broadcast, spill: true },
         { text: "Stream", ink: RED, scene: signal, spill: true },
-        { text: "Follow", ink: RED, scene: ball, spill: true },
         { text: "Sign", ink: BLUE, scene: signature },
       ];
 
@@ -1415,49 +1412,6 @@
         pen.reset();
       }
 
-      // Watch: rings travel out from a play button.
-      function broadcast(g, t, ink) {
-        const cx = box.x + box.w / 2, cy = box.y + box.h / 2, r0 = box.h * 0.25;
-        const far = stacked ? box.w * 0.56 : box.w * 0.72, life = 5.2, every = 1.3;
-        for (let n = Math.floor(t / every); n >= 0 && t - n * every < life; n--) {
-          const age = (t - n * every) / life, r = mix(r0, far, 1 - Math.pow(1 - age, 1.35));
-          const v = Math.pow(1 - age, 1.6) * smooth(clamp(age * 9));
-          // A clean leading edge with light trailing off behind it.
-          const tail = g.createRadialGradient(cx, cy, Math.max(r0, r - box.h * 0.26), cx, cy, r);
-          tail.addColorStop(0, `rgba(${ink},0)`);
-          tail.addColorStop(1, `rgba(${ink},${0.34 * v})`);
-          g.fillStyle = tail;
-          g.beginPath();
-          g.arc(cx, cy, r, 0, Math.PI * 2);
-          g.arc(cx, cy, Math.max(r0, r - box.h * 0.26), 0, Math.PI * 2, true);
-          g.fill();
-          g.strokeStyle = `rgba(${ink},${v})`;
-          g.lineWidth = 1.5;
-          g.beginPath();
-          g.arc(cx, cy, r, 0, Math.PI * 2);
-          g.stroke();
-        }
-        // The button gives a little each time a ring leaves it.
-        const beat = t < 0 ? 0 : Math.exp(-(t % every) * 5), inn = easeOut(clamp((t + 0.3) / 0.6));
-        const s = r0 * (0.9 + 0.07 * beat) * inn;
-        g.globalAlpha = inn;
-        g.fillStyle = `rgb(${ink})`;
-        g.beginPath();
-        g.arc(cx, cy, s, 0, Math.PI * 2);
-        g.fill();
-        g.fillStyle = g.strokeStyle = `rgb(${WHITE})`;
-        g.lineJoin = "round";
-        g.lineWidth = s * 0.12;
-        g.beginPath();
-        g.moveTo(cx - s * 0.27, cy - s * 0.44);
-        g.lineTo(cx + s * 0.49, cy);
-        g.lineTo(cx - s * 0.27, cy + s * 0.44);
-        g.closePath();
-        g.fill();
-        g.stroke();
-        g.globalAlpha = 1;
-      }
-
       // Stream: a ribbon of fine lines, with light running along it.
       function signal(g, t, ink) {
         const x0 = stacked ? 0 : box.x - box.h * 0.3, span = cols - x0, mid = box.y + box.h / 2, reach = box.h * 0.46;
@@ -1489,78 +1443,6 @@
         // It arrives from the headline's side.
         const reveal = easeOut(clamp((t + 0.2) / 1.5)) * (span + 50);
         if (reveal < span + 50) fade(g, x0 + reveal - 50, 0, x0 + reveal, 0, 1, 0);
-      }
-
-      // Follow: a ball in play, with real gravity and a little less bounce each time.
-      const DROP = 1.3, KEEP = 0.88;
-      function flight(t) {
-        // How high the ball is, from 0 to 1, and when it last touched down.
-        let start = -DROP / 2, long = DROP, peak = 1, hits = [];
-        while (t > start + long && hits.length < 12) {
-          start += long;
-          long *= KEEP;
-          peak *= KEEP * KEEP;
-          hits.push([start, peak / KEEP]);
-        }
-        const p = clamp((t - start) / long);
-        return { high: peak * 4 * p * (1 - p), hits };
-      }
-      function ball(g, t, ink) {
-        const radius = box.h * 0.085, floor = box.y + box.h - 1, tall = box.h - radius * 2 - 2;
-        const from = box.x + box.w * (stacked ? 0.06 : 0.04), speed = (stacked ? box.w * 0.96 : cols - from) / 6.6;
-        const spot = s => [from + s * speed, floor - radius - 0.5 - flight(s).high * tall];
-        const inn = smooth(clamp((t + 0.35) / 0.4)), now = Math.max(0, t);
-        g.fillStyle = `rgba(${ink},0.42)`;
-        g.fillRect(0, floor, cols, 1);
-        // The floor lights up where the ball lands, and the light spreads.
-        for (const [at, force] of flight(now).hits) {
-          const age = (now - at) / 1.1;
-          if (age >= 1) continue;
-          const x = from + at * speed, wide = radius * (1.5 + 6.5 * easeOut(age)), v = force * Math.pow(1 - age, 2);
-          const glow = g.createLinearGradient(x - wide, 0, x + wide, 0);
-          glow.addColorStop(0, `rgba(${WHITE},0)`);
-          glow.addColorStop(0.5, `rgba(${WHITE},${v})`);
-          glow.addColorStop(1, `rgba(${WHITE},0)`);
-          g.fillStyle = glow;
-          g.fillRect(x - wide, floor, wide * 2, 1);
-        }
-        // The path it has taken, thinning out behind it.
-        const steps = 90, back = 2.2;
-        for (let k = steps; k > 0; k--) {
-          const s = now - k * back / steps;
-          if (s < 0) continue;
-          const v = 1 - k / steps;
-          g.strokeStyle = `rgba(${ink},${0.95 * v * v})`;
-          g.lineWidth = mix(0.8, radius * 1.25, v * v);
-          g.beginPath();
-          g.moveTo(...spot(s));
-          g.lineTo(...spot(s + back / steps * 1.15 > now ? now : s + back / steps * 1.15));
-          g.stroke();
-        }
-        const [x, y] = spot(now), last = flight(now).hits.at(-1);
-        const press = last ? 0.16 * last[1] * Math.exp(-(now - last[0]) * 16) : 0;
-        g.fillStyle = `rgba(${WHITE},${inn})`;
-        g.beginPath();
-        g.ellipse(x, y + radius * press, radius * (1 + press), radius * (1 - press), 0, 0, Math.PI * 2);
-        g.fill();
-        // A tracking frame locks on and keeps up, a touch behind the ball.
-        const lock = easeOut(clamp((t - 0.35) / 0.6));
-        if (lock > 0) {
-          let tx = 0, ty = 0;
-          for (let k = 0; k < 8; k++) { const [a, b] = spot(Math.max(0, now - k * 0.008)); tx += a / 8; ty += b / 8; }
-          const half = radius * mix(3.6, 2.1, lock), arm = radius * 0.95;
-          g.strokeStyle = `rgba(${WHITE},${0.8 * lock})`;
-          g.lineWidth = 1.1;
-          g.lineJoin = "miter";
-          g.beginPath();
-          for (const [h, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-            const px = tx + h * half, py = Math.min(floor - 1.5, ty + v * half);
-            g.moveTo(px - h * arm, py);
-            g.lineTo(px, py);
-            g.lineTo(px, py - v * arm);
-          }
-          g.stroke();
-        }
       }
 
       // Sign: "NullSign" in joined-up handwriting. Pen strokes on a 70 by 22
