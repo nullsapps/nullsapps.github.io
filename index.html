@@ -1299,7 +1299,8 @@
     // changes, and each verb brings its own moving picture: a signal for
     // Stream, in Lineup's red, and a signature for Sign, in NullSign's blue.
     // Everything is painted on a tiny canvas, one pixel to a dot, which is then
-    // blown up through a mask of round dots. Reduced motion gets one still frame.
+    // blown up through a mask of round dots. The headline is lettered over it in
+    // larger dots. Reduced motion gets one still frame.
     (() => {
       const wall = document.querySelector(".wall");
       const canvas = wall?.querySelector(".wall-canvas");
@@ -1309,6 +1310,22 @@
 
       const WHITE = "240,243,247", RED = "246,62,80", BLUE = "62,152,250";
       const REST = "it your way";
+      // The letters the headline needs, from fonts/dots.py: [first row, rows].
+      const LETTERS = {
+        S: [0, ".###.|#...#|#....|.###.|....#|#...#|.###."],
+        a: [2, ".###.|....#|.####|#...#|.####"],
+        e: [2, ".###.|#...#|#####|#....|.###."],
+        g: [2, ".####|#...#|#...#|#...#|.####|....#|.###."],
+        i: [0, "#|.|#|#|#|#|#"],
+        m: [2, "####.|#.#.#|#.#.#|#.#.#|#.#.#"],
+        n: [2, "####.|#...#|#...#|#...#|#...#"],
+        o: [2, ".###.|#...#|#...#|#...#|.###."],
+        r: [2, "#.##|##..|#...|#...|#..."],
+        t: [0, ".#..|.#..|####|.#..|.#..|.#..|..##"],
+        u: [2, "#...#|#...#|#...#|#...#|.####"],
+        w: [2, "#...#|#...#|#.#.#|#.#.#|.#.#."],
+        y: [2, "#...#|#...#|#...#|#...#|.####|....#|.###."],
+      };
       // A picture with spill runs past its frame and fades out by the headline.
       const VERBS = [
         { text: "Stream", ink: RED, scene: signal, spill: true },
@@ -1316,9 +1333,10 @@
       ];
 
       const layer = () => { const cv = document.createElement("canvas"); return { cv, g: cv.getContext("2d") }; };
-      const screen = layer(), picture = layer(), bloom = layer(), holes = layer(), unlit = layer(), page = layer();
+      const screen = layer(), picture = layer(), bloom = layer(), holes = layer(), unlit = layer();
       let pitch = 4, cols = 0, rows = 0, originX = 0, originY = 0, dpr = 1, stacked = false, ready = false;
-      let left = 0, top = 0, lead = 0, wordGap = 0, rest = null;
+      // The headline's own dots: how far apart, where it starts, and its two inks.
+      let big = 8, textX = 0, textY = 0, lamps = {};
       // The picture's frame, in dots.
       const box = { x: 0, y: 0, w: 0, h: 0 };
 
@@ -1327,43 +1345,36 @@
       const smooth = v => v * v * (3 - 2 * v);
       const easeOut = v => 1 - Math.pow(1 - v, 3);
 
-      // Letters are drawn large once, then scaled down onto the dots, so they
-      // can move by less than a dot and stay smooth. At rest, each one starts
-      // and ends on a whole dot, which keeps its stems crisp.
-      const FINE = 6;
-      function typeset(text, size, rgb) {
-        const font = `680 ${size * FINE}px Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif`;
-        const ruler = page.g;
-        ruler.font = font;
-        // Letters never touch: where rounding would close a gap, the rest move along.
-        let drift = 0, end = -9;
-        const letters = [...text].map((letter, i) => {
-          const { cv, g } = layer(), ink = ruler.measureText(letter);
-          const at = ruler.measureText(text.slice(0, i + 1)).width - ink.width - ink.actualBoundingBoxLeft;
-          const wide = Math.max(1, ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight), dots = Math.max(1, Math.round(wide / FINE));
-          cv.width = dots * FINE;
-          cv.height = Math.ceil(size * FINE * 1.3);
-          g.font = font;
-          g.fillStyle = `rgb(${rgb})`;
-          g.scale(cv.width / wide, 1);
-          g.fillText(letter, ink.actualBoundingBoxLeft, Math.round(size) * FINE);
-          let x = Math.round(at / FINE + drift);
-          if (letter !== " ") {
-            const least = end + (text[i - 1] === " " ? Math.round(size * 0.3) : 1);
-            if (x < least) { drift += least - x; x = least; }
-            end = x + dots;
-          }
-          return { cv, x };
-        });
-        return { letters, size, width: end };
+      // Where each lit dot of a line of text goes, and how wide it is.
+      function typeset(text) {
+        const dots = [];
+        let x = 0;
+        for (const letter of text) {
+          if (letter === " ") { x += 3; continue; }
+          const [top, art] = LETTERS[letter], rows = art.split("|");
+          rows.forEach((row, r) => [...row].forEach((key, c) => { if (key === "#") dots.push([x + c, top + r]); }));
+          x += rows[0].length + 1;
+        }
+        return { dots, width: x - 1 };
       }
-      // Draws a letter with its baseline at y.
-      function put(g, type, i, x, y, alpha) {
-        if (alpha <= 0) return;
-        const { cv, x: at } = type.letters[i];
-        g.globalAlpha = alpha;
-        g.drawImage(cv, x + at, y - Math.round(type.size), cv.width / FINE, cv.height / FINE);
-        g.globalAlpha = 1;
+      const rest = typeset(REST);
+      for (const verb of VERBS) verb.type = typeset(verb.text);
+
+      // One lit dot of the headline, with the glow around it.
+      function lamp(rgb) {
+        const { cv, g } = layer(), mid = big * 1.5;
+        cv.width = cv.height = Math.ceil(big * 3 * dpr);
+        g.scale(dpr, dpr);
+        const glow = g.createRadialGradient(mid, mid, big * 0.3, mid, mid, mid);
+        glow.addColorStop(0, `rgba(${rgb},0.13)`);
+        glow.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = glow;
+        g.fillRect(0, 0, big * 3, big * 3);
+        g.fillStyle = `rgb(${rgb})`;
+        g.beginPath();
+        g.arc(mid, mid, big * 0.4, 0, Math.PI * 2);
+        g.fill();
+        return cv;
       }
 
       function layout() {
@@ -1381,7 +1392,6 @@
         const before = Math.ceil(frame.left / pitch);
         originX = frame.left - before * pitch;
         cols = Math.ceil((width - originX) / pitch);
-        left = before;
         const across = frame.width / pitch;
 
         for (const { cv } of [screen, picture]) { cv.width = cols; cv.height = rows; }
@@ -1400,23 +1410,18 @@
           g.fill();
         }
 
-        // One line on phones, two everywhere else.
-        let cap = stacked ? 12 : Math.round(rows * 0.245) + 1, size = 0, widest = 0;
-        do {
-          size = --cap / 0.727;
-          for (const verb of VERBS) verb.type = typeset(verb.text, size, verb.ink);
-          rest = typeset(REST, size, WHITE);
-          wordGap = Math.round(size * 0.27);
-          widest = Math.max(...VERBS.map(verb => verb.type.width));
-        } while (stacked && cap > 6 && widest + wordGap + rest.width > across);
-        lead = stacked ? 0 : Math.round(cap + size * 0.42);
-        top = stacked ? 5 + cap : Math.round((rows - cap - lead) / 2 + cap - size * 0.06);
+        // One line on phones, sized to fit in whole screen pixels. Two lines
+        // everywhere else, each dot covering four of the wall's.
+        big = stacked ? Math.floor(frame.width / 98 * dpr) / dpr : pitch * 2;
+        textX = frame.left;
+        textY = stacked ? Math.round(big * 4) : originY + Math.round((rows - 48) / 2 + 5) * pitch;
+        lamps = { [WHITE]: lamp(WHITE), [RED]: lamp(RED), [BLUE]: lamp(BLUE) };
         if (stacked) {
-          const y = top + size * 0.42;
-          Object.assign(box, { x: left, y, w: across, h: rows - y - 4 });
+          const y = (textY + big * 10) / pitch;
+          Object.assign(box, { x: before, y, w: across, h: rows - y - 4 });
         } else {
-          const x = left + Math.max(rest.width, widest) + size * 0.75;
-          Object.assign(box, { x, y: rows * 0.09, w: left + across - x, h: rows * 0.82 });
+          const x = before + (rest.width + 7) * 2;
+          Object.assign(box, { x, y: rows * 0.09, w: before + across - x, h: rows * 0.82 });
         }
         pen.reset();
       }
@@ -1564,7 +1569,7 @@
         g.clearRect(0, 0, cols, rows);
         verb.scene(g, t, verb.ink);
         if (verb.spill && stacked) fade(g, 0, box.y - 5, 0, box.y + 3, 0, 1);
-        if (verb.spill && !stacked) fade(g, box.x - 12, 0, box.x + 10, 0, 0, 1);
+        if (verb.spill && !stacked) fade(g, box.x - 4, 0, box.x + 22, 0, 0, 1);
         if (leaving > 0) {
           const x0 = stacked ? 0 : box.x - 12, soft = (cols - x0) * 0.45;
           const x = mix(x0 - soft, cols + 8, smooth(leaving));
@@ -1574,19 +1579,19 @@
       }
 
       function headline(s) {
-        const { g } = screen, verb = VERBS[index], was = VERBS[before], rise = verb.type.size;
-        // Letters lift away one after another as the next word comes up.
-        if (was) was.type.letters.forEach((_, i) => {
-          const u = clamp((s - i * 0.025) / 0.32);
-          put(g, was.type, i, left, top - rise * 0.22 * u * u, 1 - smooth(u));
-        });
-        verb.type.letters.forEach((_, i) => {
-          const u = was ? clamp((s - 0.26 - i * 0.035) / 0.6) : 1;
-          put(g, verb.type, i, left, top + rise * 0.3 * (1 - easeOut(u)), smooth(clamp(u * 1.6)));
-        });
-        const width = was ? mix(was.type.width, verb.type.width, smooth(clamp((s - 0.1) / 0.65))) : verb.type.width;
-        const x = stacked ? left + width + wordGap : left;
-        rest.letters.forEach((_, i) => put(g, rest, i, x, top + lead, 1));
+        const verb = VERBS[index], was = VERBS[before];
+        const put = (ink, x, [c, r], line, v) => {
+          if (v < 0.01) return;
+          ctx.globalAlpha = v;
+          ctx.drawImage(lamps[ink], x + (c - 1) * big, textY + (line + r - 1) * big, big * 3, big * 3);
+        };
+        // The dots of one word go out from left to right, and the next word's
+        // come on behind them.
+        if (was) for (const dot of was.type.dots) put(was.ink, textX, dot, 0, 1 - smooth(clamp((s - dot[0] * 0.008) / 0.3)));
+        for (const dot of verb.type.dots) put(verb.ink, textX, dot, 0, was ? smooth(clamp((s - 0.32 - dot[0] * 0.013) / 0.42)) : 1);
+        const wide = was ? mix(was.type.width, verb.type.width, smooth(clamp((s - 0.12) / 0.75))) : verb.type.width;
+        for (const dot of rest.dots) put(WHITE, stacked ? textX + (wide + 4) * big : textX, dot, stacked ? 0 : 10, 1);
+        ctx.globalAlpha = 1;
       }
 
       function compose() {
@@ -1594,7 +1599,6 @@
         g.clearRect(0, 0, cols, rows);
         if (before >= 0 && s < CLEAR) show(VERBS[before], clock - startedBefore - LAG, clamp(s / CLEAR));
         show(VERBS[index], still ? 4 : s - LAG, 0);
-        headline(s);
         // Dots near the pointer warm up.
         if (pointer.v > 0.01) {
           const reach = 13, warm = g.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, reach);
@@ -1627,6 +1631,7 @@
         ctx.drawImage(bloom.cv, originX, originY, bloom.cv.width * 3 * pitch, bloom.cv.height * 3 * pitch);
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "source-over";
+        headline(clock - startedAt);
       }
 
       let rafId = 0, last = 0, onScreen = true;
@@ -1659,9 +1664,6 @@
 
       redraw();
       last = performance.now();
-      // The headline is set in the page's own typeface, once it has loaded.
-      if (document.fonts && !document.fonts.check("680 20px Inter")) document.fonts.load("680 20px Inter").then(redraw, () => {});
-
       let width = wall.clientWidth;
       addEventListener("resize", () => {
         if (wall.clientWidth === width) return;
