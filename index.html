@@ -167,9 +167,7 @@
 
     .nav-short { display: none; }
 
-    /* The LED wall: a canvas of round dots the full width of the window.
-       Its height is set by the script, in whole rows of dots; the
-       min-height only holds the space until then. */
+    /* The LED wall: a canvas of round dots the full width of the window */
     .wall {
       position: relative;
       border-block: 1px solid var(--line);
@@ -178,7 +176,7 @@
     }
     .wall-canvas { display: block; width: 100%; height: 232px; }
     @media (max-width: 1000px) { .wall-canvas { height: 174px; } }
-    @media (max-width: 600px) { .wall-canvas { height: 165px; } }
+    @media (max-width: 600px) { .wall-canvas { height: 183px; } }
 
     /* The two apps share one panel, split by a seam */
     .apps {
@@ -314,7 +312,7 @@
       -webkit-line-clamp: 1;
       line-clamp: 1;
     }
-    .whats-new-arrow { flex: 0 0 auto; color: var(--text-3); font-size: 17px; line-height: 1.2; }
+    .whats-new-arrow { flex: 0 0 auto; color: var(--text-3); font-size: 17px; line-height: 1.2; transition: transform 0.2s cubic-bezier(.16, 1, .3, 1); }
     .app-actions { display: flex; flex-wrap: wrap; gap: 14px 6px; }
 
     /* App source */
@@ -365,9 +363,24 @@
       --dialog-height: min(600px, calc(80dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
       width: min(480px, 100% - 32px);
     }
-    .release-dialog[open] { animation: dialog-in 0.18s cubic-bezier(.2, .8, .2, 1); }
     .release-dialog::backdrop { background: rgba(6, 7, 8, 0.72); }
-    @keyframes dialog-in { from { opacity: 0; transform: translateY(8px); } }
+    /* Dialogs ease in and out, and the page dims along with them */
+    .release-dialog:not(#web-signer), .release-dialog:not(#web-signer)::backdrop {
+      opacity: 0;
+      transition: opacity 0.17s ease, transform 0.17s ease, overlay 0.17s allow-discrete, display 0.17s allow-discrete;
+    }
+    .release-dialog:not(#web-signer) { transform: translateY(6px) scale(0.985); }
+    .release-dialog:not(#web-signer):not([open]) { pointer-events: none; }
+    .release-dialog:not(#web-signer)[open], .release-dialog:not(#web-signer)[open]::backdrop {
+      opacity: 1;
+      transform: none;
+      transition-duration: 0.3s;
+      transition-timing-function: cubic-bezier(.16, 1, .3, 1);
+    }
+    @starting-style {
+      .release-dialog:not(#web-signer)[open], .release-dialog:not(#web-signer)[open]::backdrop { opacity: 0; }
+      .release-dialog:not(#web-signer)[open] { transform: translateY(12px) scale(0.985); }
+    }
     .dialog-body {
       display: flex;
       flex-direction: column;
@@ -482,7 +495,7 @@
 
     /* Web signer: one height for both its tabs, so the frame's edge doesn't
        jump when the signer reports a new height. */
-    #web-signer[open] { height: var(--dialog-height); animation: none; }
+    #web-signer[open] { height: var(--dialog-height); }
     #web-signer .dialog-body { height: 100%; max-height: none; }
     #web-signer .dialog-content { flex: 1 1 auto; scrollbar-gutter: stable; }
     .signer-frame { display: block; width: 100%; height: 640px; border: 0; background: transparent; }
@@ -511,6 +524,7 @@
       :is(.sign-direct, .ipa-copy, .notes-button, .copy-repo, .source-chip, .dialog-close):hover { background: var(--raised-hover); }
       .nav-button:hover { background: var(--raised); color: var(--text); }
       .whats-new:hover { color: var(--text); }
+      .whats-new:hover .whats-new-arrow { transform: translateX(3px); }
       :is(.download, .pwa-btn):hover { filter: brightness(1.12); }
     }
 
@@ -1272,12 +1286,12 @@
     })();
   </script>
   <script>
-    // The LED wall. The headline's verb changes, and each
-    // verb brings its own moving picture: a broadcast going out for Watch,
-    // signal for Stream, a ball in play for Follow, a signature for Sign.
-    // One soft sweep across the wall changes the word and picture together.
-    // Lineup's verbs light up red and NullSign's blue. Reduced motion gets
-    // one still frame.
+    // The LED wall: a fine-pitch display across the page. The headline's verb
+    // changes, and each verb brings its own moving picture: a broadcast going
+    // out for Watch, a signal for Stream, a ball in play for Follow, a
+    // signature for Sign. Lineup's verbs light up red and NullSign's blue.
+    // Everything is painted on a tiny canvas, one pixel to a dot, which is then
+    // blown up through a mask of round dots. Reduced motion gets one still frame.
     (() => {
       const wall = document.querySelector(".wall");
       const canvas = wall?.querySelector(".wall-canvas");
@@ -1285,183 +1299,272 @@
       if (!wall || !canvas || !ctx) return;
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      // The letters the headline needs, from fonts/dots.py: [first row, rows].
-      const LETTERS = {
-        W: [0, "#...#|#...#|#...#|#.#.#|#.#.#|#.#.#|.#.#."],
-        S: [0, ".###.|#...#|#....|.###.|....#|#...#|.###."],
-        F: [0, "#####|#....|#....|####.|#....|#....|#...."],
-        a: [2, ".###.|....#|.####|#...#|.####"],
-        c: [2, ".###.|#....|#....|#...#|.###."],
-        e: [2, ".###.|#...#|#####|#....|.###."],
-        g: [2, ".####|#...#|#...#|#...#|.####|....#|.###."],
-        h: [0, "#....|#....|####.|#...#|#...#|#...#|#...#"],
-        i: [0, "#|.|#|#|#|#|#"],
-        l: [0, "#|#|#|#|#|#|#"],
-        m: [2, "####.|#.#.#|#.#.#|#.#.#|#.#.#"],
-        n: [2, "####.|#...#|#...#|#...#|#...#"],
-        o: [2, ".###.|#...#|#...#|#...#|.###."],
-        r: [2, "#.##|##..|#...|#...|#..."],
-        t: [0, ".#..|.#..|####|.#..|.#..|.#..|..##"],
-        u: [2, "#...#|#...#|#...#|#...#|.####"],
-        w: [2, "#...#|#...#|#.#.#|#.#.#|.#.#."],
-        y: [2, "#...#|#...#|#...#|#...#|.####|....#|.###."],
-      };
+      const WHITE = "240,243,247", RED = "246,62,80", BLUE = "62,152,250";
       const REST = "it your way";
-      const WHITE = 0, RED = 1, BLUE = 2;
+      // A picture with spill runs past its frame and fades out by the headline.
       const VERBS = [
-        { text: "Watch", ink: RED, scene: broadcast },
-        { text: "Stream", ink: RED, scene: signal },
-        { text: "Follow", ink: RED, scene: ball },
+        { text: "Watch", ink: RED, scene: broadcast, spill: true },
+        { text: "Stream", ink: RED, scene: signal, spill: true },
+        { text: "Follow", ink: RED, scene: ball, spill: true },
         { text: "Sign", ink: BLUE, scene: signature },
       ];
-      const INKS = ["236,240,245", "242,66,82", "62,152,245"];
 
-      // Where each lit dot of a line of text goes, and how wide it is.
-      function typeset(text) {
-        const dots = [];
-        let x = 0;
-        for (const letter of text) {
-          if (letter === " ") { x += 3; continue; }
-          const [top, art] = LETTERS[letter];
-          const rows = art.split("|");
-          rows.forEach((row, r) => [...row].forEach((key, c) => { if (key === "#") dots.push([x + c, top + r]); }));
-          x += rows[0].length + 1;
-        }
-        return { dots, width: x - 1 };
-      }
-      const restType = typeset(REST);
-
-      let pitch = 10, cols = 0, rows = 0, originX = 0, dpr = 1;
-      let textCol = 0, textRow = 0, stacked = false;
-      // The picture's frame, in dots. Pictures may spill past its right edge.
+      const layer = () => { const cv = document.createElement("canvas"); return { cv, g: cv.getContext("2d") }; };
+      const screen = layer(), picture = layer(), bloom = layer(), holes = layer(), unlit = layer(), page = layer();
+      let pitch = 4, cols = 0, rows = 0, originX = 0, originY = 0, dpr = 1, stacked = false, ready = false;
+      let left = 0, top = 0, lead = 0, wordGap = 0, rest = null;
+      // The picture's frame, in dots.
       const box = { x: 0, y: 0, w: 0, h: 0 };
-      let level = [], goal = [];
-      let lamps = [];
-      const unlit = document.createElement("canvas");
-      const pointer = { x: -99, y: -99 };
 
-      function lamp(rgb) {
-        const size = pitch * 3, cv = document.createElement("canvas");
-        cv.width = cv.height = Math.ceil(size * dpr);
-        const g = cv.getContext("2d");
-        g.scale(dpr, dpr);
-        const mid = size / 2;
-        const glow = g.createRadialGradient(mid, mid, pitch * 0.3, mid, mid, mid);
-        glow.addColorStop(0, `rgba(${rgb},0.13)`);
-        glow.addColorStop(1, `rgba(${rgb},0)`);
-        g.fillStyle = glow;
-        g.fillRect(0, 0, size, size);
-        g.fillStyle = `rgb(${rgb})`;
-        g.beginPath();
-        g.arc(mid, mid, pitch * 0.4, 0, Math.PI * 2);
-        g.fill();
-        return cv;
+      const clamp = v => Math.max(0, Math.min(1, v));
+      const mix = (a, b, v) => a + (b - a) * v;
+      const smooth = v => v * v * (3 - 2 * v);
+      const easeOut = v => 1 - Math.pow(1 - v, 3);
+
+      // Letters are drawn large once, then scaled down onto the dots, so they
+      // can move by less than a dot and stay smooth. At rest, each one starts
+      // and ends on a whole dot, which keeps its stems crisp.
+      const FINE = 6;
+      function typeset(text, size, rgb) {
+        const font = `680 ${size * FINE}px Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif`;
+        const ruler = page.g;
+        ruler.font = font;
+        // Letters never touch: where rounding would close a gap, the rest move along.
+        let drift = 0, end = -9;
+        const letters = [...text].map((letter, i) => {
+          const { cv, g } = layer(), ink = ruler.measureText(letter);
+          const at = ruler.measureText(text.slice(0, i + 1)).width - ink.width - ink.actualBoundingBoxLeft;
+          const wide = Math.max(1, ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight), dots = Math.max(1, Math.round(wide / FINE));
+          cv.width = dots * FINE;
+          cv.height = Math.ceil(size * FINE * 1.3);
+          g.font = font;
+          g.fillStyle = `rgb(${rgb})`;
+          g.scale(cv.width / wide, 1);
+          g.fillText(letter, ink.actualBoundingBoxLeft, Math.round(size) * FINE);
+          let x = Math.round(at / FINE + drift);
+          if (letter !== " ") {
+            const least = end + (text[i - 1] === " " ? Math.round(size * 0.3) : 1);
+            if (x < least) { drift += least - x; x = least; }
+            end = x + dots;
+          }
+          return { cv, x };
+        });
+        return { letters, size, width: end };
+      }
+      // Draws a letter with its baseline at y.
+      function put(g, type, i, x, y, alpha) {
+        if (alpha <= 0) return;
+        const { cv, x: at } = type.letters[i];
+        g.globalAlpha = alpha;
+        g.drawImage(cv, x + at, y - Math.round(type.size), cv.width / FINE, cv.height / FINE);
+        g.globalAlpha = 1;
       }
 
       function layout() {
-        const width = wall.clientWidth;
+        const width = wall.clientWidth, height = canvas.clientHeight;
+        // Nothing to draw on while the wall is hidden.
+        ready = width > 0 && height > 0;
+        if (!ready) return;
         const frame = document.querySelector("main.wrap").getBoundingClientRect();
         stacked = width <= 600;
         dpr = Math.min(window.devicePixelRatio || 1, stacked ? 3 : 2);
-        // Phones fit the whole headline on one line, in whole screen pixels.
-        pitch = stacked ? Math.floor(frame.width / 98 * dpr) / dpr : Math.max(4, Math.floor(frame.width / 130));
-        rows = stacked ? 45 : 29;
-        // Line the dots up with the panels below, then fill out to both edges.
+        // About sixty rows of dots, each a whole number of screen pixels.
+        pitch = Math.max(2, Math.round((stacked ? 3 : height / 58) * dpr)) / dpr;
+        rows = Math.ceil(height / pitch);
+        originY = (height - rows * pitch) / 2;
         const before = Math.ceil(frame.left / pitch);
         originX = frame.left - before * pitch;
         cols = Math.ceil((width - originX) / pitch);
-        textCol = before;
-        textRow = stacked ? 4 : 5;
-        const frameCols = Math.floor(frame.width / pitch);
-        if (stacked) Object.assign(box, { x: textCol, y: textRow + 13, w: frameCols, h: rows - textRow - 16 });
-        else Object.assign(box, { x: textCol + restType.width + 7, y: 3, w: frameCols - restType.width - 7, h: rows - 6 });
+        left = before;
+        const across = frame.width / pitch;
 
-        const height = rows * pitch;
-        canvas.style.height = height + "px";
-        canvas.width = unlit.width = Math.round(width * dpr);
-        canvas.height = unlit.height = Math.round(height * dpr);
-        level = INKS.map(() => new Float32Array(cols * rows));
-        goal = INKS.map(() => new Float32Array(cols * rows));
-        lamps = INKS.map(lamp);
-        const g = unlit.getContext("2d");
-        g.setTransform(dpr, 0, 0, dpr, 0, 0);
-        g.fillStyle = "rgba(222,230,240,0.075)";
+        for (const { cv } of [screen, picture]) { cv.width = cols; cv.height = rows; }
+        for (const { cv } of [holes, unlit, { cv: canvas }]) { cv.width = Math.round(width * dpr); cv.height = Math.round(height * dpr); }
+        bloom.cv.width = Math.ceil(cols / 3);
+        bloom.cv.height = Math.ceil(rows / 3);
+        for (const [{ g }, style, radius] of [[holes, "#000", 0.43], [unlit, "rgba(222,230,240,0.07)", 0.34]]) {
+          g.setTransform(dpr, 0, 0, dpr, 0, 0);
+          g.fillStyle = style;
+          g.beginPath();
+          for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+            const x = originX + (c + 0.5) * pitch, y = originY + (r + 0.5) * pitch;
+            g.moveTo(x + pitch * radius, y);
+            g.arc(x, y, pitch * radius, 0, Math.PI * 2);
+          }
+          g.fill();
+        }
+
+        // One line on phones, two everywhere else.
+        let cap = stacked ? 12 : Math.round(rows * 0.245) + 1, size = 0, widest = 0;
+        do {
+          size = --cap / 0.727;
+          for (const verb of VERBS) verb.type = typeset(verb.text, size, verb.ink);
+          rest = typeset(REST, size, WHITE);
+          wordGap = Math.round(size * 0.27);
+          widest = Math.max(...VERBS.map(verb => verb.type.width));
+        } while (stacked && cap > 6 && widest + wordGap + rest.width > across);
+        lead = stacked ? 0 : Math.round(cap + size * 0.42);
+        top = stacked ? 5 + cap : Math.round((rows - cap - lead) / 2 + cap - size * 0.06);
+        if (stacked) {
+          const y = top + size * 0.42;
+          Object.assign(box, { x: left, y, w: across, h: rows - y - 4 });
+        } else {
+          const x = left + Math.max(rest.width, widest) + size * 0.75;
+          Object.assign(box, { x, y: rows * 0.09, w: left + across - x, h: rows * 0.82 });
+        }
+        pen.reset();
+      }
+
+      // Watch: rings travel out from a play button.
+      function broadcast(g, t, ink) {
+        const cx = box.x + box.w / 2, cy = box.y + box.h / 2, r0 = box.h * 0.25;
+        const far = stacked ? box.w * 0.56 : box.w * 0.72, life = 5.2, every = 1.3;
+        for (let n = Math.floor(t / every); n >= 0 && t - n * every < life; n--) {
+          const age = (t - n * every) / life, r = mix(r0, far, 1 - Math.pow(1 - age, 1.35));
+          const v = Math.pow(1 - age, 1.6) * smooth(clamp(age * 9));
+          // A clean leading edge with light trailing off behind it.
+          const tail = g.createRadialGradient(cx, cy, Math.max(r0, r - box.h * 0.26), cx, cy, r);
+          tail.addColorStop(0, `rgba(${ink},0)`);
+          tail.addColorStop(1, `rgba(${ink},${0.34 * v})`);
+          g.fillStyle = tail;
+          g.beginPath();
+          g.arc(cx, cy, r, 0, Math.PI * 2);
+          g.arc(cx, cy, Math.max(r0, r - box.h * 0.26), 0, Math.PI * 2, true);
+          g.fill();
+          g.strokeStyle = `rgba(${ink},${v})`;
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.arc(cx, cy, r, 0, Math.PI * 2);
+          g.stroke();
+        }
+        // The button gives a little each time a ring leaves it.
+        const beat = t < 0 ? 0 : Math.exp(-(t % every) * 5), inn = easeOut(clamp((t + 0.3) / 0.6));
+        const s = r0 * (0.9 + 0.07 * beat) * inn;
+        g.globalAlpha = inn;
+        g.fillStyle = `rgb(${ink})`;
         g.beginPath();
-        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-          const x = originX + (c + 0.5) * pitch, y = (r + 0.5) * pitch;
-          g.moveTo(x + pitch * 0.32, y);
-          g.arc(x, y, pitch * 0.32, 0, Math.PI * 2);
-        }
+        g.arc(cx, cy, s, 0, Math.PI * 2);
         g.fill();
+        g.fillStyle = g.strokeStyle = `rgb(${WHITE})`;
+        g.lineJoin = "round";
+        g.lineWidth = s * 0.12;
+        g.beginPath();
+        g.moveTo(cx - s * 0.27, cy - s * 0.44);
+        g.lineTo(cx + s * 0.49, cy);
+        g.lineTo(cx - s * 0.27, cy + s * 0.44);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        g.globalAlpha = 1;
       }
 
-      const clamp = v => Math.max(0, Math.min(1, v));
-      const smooth = v => v * v * (3 - 2 * v);
-      // How much of a dot shows while the wall is changing over.
-      let veil = null;
-      function light(ink, c, r, v) {
-        c = Math.round(c);
-        r = Math.round(r);
-        if (c < 0 || r < 0 || c >= cols || r >= rows || v <= 0) return;
-        if (veil) v *= veil(c, r);
-        const i = r * cols + c;
-        if (goal[ink][i] < v) goal[ink][i] = Math.min(1, v);
-      }
-      // A round spot that can sit between dots, so it glides rather than steps.
-      function spot(ink, x, y, radius, v) {
-        const reach = Math.ceil(radius + 1);
-        for (let r = Math.round(y) - reach; r <= Math.round(y) + reach; r++) {
-          for (let c = Math.round(x) - reach; c <= Math.round(x) + reach; c++) light(ink, c, r, v * clamp(radius + 0.5 - Math.hypot(c - x, r - y)));
-        }
-      }
-      // Pictures keep clear of the headline.
-      const clear = (c, r) => stacked ? Math.max(0, Math.min(1, (r - box.y + 2) / 3)) : Math.max(0, Math.min(1, (c - box.x + 3) / 6));
-
-      function broadcast(t, ink) {
-        const cx = box.x + box.w * 0.5, cy = box.y + (box.h - 1) / 2, far = Math.max(18, box.w * (stacked ? 0.55 : 0.75));
-        const r0 = stacked ? box.y - 1 : 0, c0 = stacked ? 0 : box.x - 3;
-        for (let r = r0; r < rows; r++) for (let c = c0; c < cols; c++) {
-          const d = Math.hypot(c - cx, r - cy);
-          if (d < 1.6) { light(WHITE, c, r, 1); continue; }
-          const wave = ((d - t * 4.5) % 10 + 10) % 10;
-          const edge = smooth(Math.max(0, 1 - Math.abs(wave - 5) / 1.9));
-          light(ink, c, r, edge * Math.max(0, 1 - d / far) * clear(c, r));
-        }
-      }
-      function signal(t, ink) {
-        const mid = box.y + (box.h - 1) / 2, reach = (box.h - 1) / 2;
-        for (let c = stacked ? 0 : box.x - 3; c < cols; c++) {
-          const swell = 0.6 + 0.34 * Math.sin(c * 0.06 - t * 0.6);
-          // Packets running along the brightest line.
-          const packet = ((c - t * 13) % 30 + 30) % 30, lit = clamp(1.6 - Math.abs(packet - 3) * 0.7);
-          for (let k = 0; k < 3; k++) {
-            const size = reach * swell * (1 - k * 0.24), turn = c * 0.13 - t * 1.9 + k * 0.7;
-            const y = mid + size * Math.sin(turn), thick = Math.hypot(1, size * 0.13 * Math.cos(turn));
-            for (let r = Math.floor(y - thick); r <= y + thick + 1; r++) {
-              const v = clamp(1.05 - Math.abs(r - y) / thick) * clear(c, r);
-              light(ink, c, r, v * [1, 0.45, 0.2][k]);
-              if (!k) light(WHITE, c, r, v * lit);
+      // Stream: a ribbon of fine lines, with light running along it.
+      function signal(g, t, ink) {
+        const x0 = stacked ? 0 : box.x - box.h * 0.3, span = cols - x0, mid = box.y + box.h / 2, reach = box.h * 0.46;
+        const lines = 9, wave = 34 + box.h * 0.75;
+        const height = (x, k) => {
+          const u = x / wave;
+          const swell = 0.7 + 0.3 * Math.sin(u * 0.9 - t * 0.35);
+          return mid + reach * swell * (0.78 * Math.sin(u * 2.5 - t * 1.25 + k * 0.17) * (1 - k * 0.07) + 0.22 * Math.sin(u * 4.1 + t * 0.8 + k * 0.3));
+        };
+        g.lineJoin = "round";
+        for (let k = lines - 1; k >= 0; k--) {
+          g.beginPath();
+          for (let x = 0; x <= span + 2; x += 2) g.lineTo(x0 + x, height(x, k));
+          g.strokeStyle = `rgba(${ink},${k ? 0.5 * Math.pow(1 - k / lines, 1.3) : 1})`;
+          g.lineWidth = k ? 1 : 1.7;
+          g.stroke();
+          if (k) continue;
+          // Soft glints of white, on the front line only.
+          const glint = g.createLinearGradient(x0, 0, x0 + span, 0), every = 84, long = 15;
+          for (let at = (t * 34) % every - every; at < span + long; at += every) {
+            for (const [d, v] of [[-long, 0], [-long * 0.3, 0.55], [0, 1], [long * 0.25, 0]]) {
+              const stop = (at + d) / span;
+              if (stop >= 0 && stop <= 1) glint.addColorStop(stop, `rgba(${WHITE},${v})`);
             }
           }
+          g.strokeStyle = glint;
+          g.stroke();
+        }
+        // It arrives from the headline's side.
+        const reveal = easeOut(clamp((t + 0.2) / 1.5)) * (span + 50);
+        if (reveal < span + 50) fade(g, x0 + reveal - 50, 0, x0 + reveal, 0, 1, 0);
+      }
+
+      // Follow: a ball in play, with real gravity and a little less bounce each time.
+      const DROP = 1.3, KEEP = 0.88;
+      function flight(t) {
+        // How high the ball is, from 0 to 1, and when it last touched down.
+        let start = -DROP / 2, long = DROP, peak = 1, hits = [];
+        while (t > start + long && hits.length < 12) {
+          start += long;
+          long *= KEEP;
+          peak *= KEEP * KEEP;
+          hits.push([start, peak / KEEP]);
+        }
+        const p = clamp((t - start) / long);
+        return { high: peak * 4 * p * (1 - p), hits };
+      }
+      function ball(g, t, ink) {
+        const radius = box.h * 0.085, floor = box.y + box.h - 1, tall = box.h - radius * 2 - 2;
+        const from = box.x + box.w * (stacked ? 0.06 : 0.04), speed = (stacked ? box.w * 0.96 : cols - from) / 6.6;
+        const spot = s => [from + s * speed, floor - radius - 0.5 - flight(s).high * tall];
+        const inn = smooth(clamp((t + 0.35) / 0.4)), now = Math.max(0, t);
+        g.fillStyle = `rgba(${ink},0.42)`;
+        g.fillRect(0, floor, cols, 1);
+        // The floor lights up where the ball lands, and the light spreads.
+        for (const [at, force] of flight(now).hits) {
+          const age = (now - at) / 1.1;
+          if (age >= 1) continue;
+          const x = from + at * speed, wide = radius * (1.5 + 6.5 * easeOut(age)), v = force * Math.pow(1 - age, 2);
+          const glow = g.createLinearGradient(x - wide, 0, x + wide, 0);
+          glow.addColorStop(0, `rgba(${WHITE},0)`);
+          glow.addColorStop(0.5, `rgba(${WHITE},${v})`);
+          glow.addColorStop(1, `rgba(${WHITE},0)`);
+          g.fillStyle = glow;
+          g.fillRect(x - wide, floor, wide * 2, 1);
+        }
+        // The path it has taken, thinning out behind it.
+        const steps = 90, back = 2.2;
+        for (let k = steps; k > 0; k--) {
+          const s = now - k * back / steps;
+          if (s < 0) continue;
+          const v = 1 - k / steps;
+          g.strokeStyle = `rgba(${ink},${0.95 * v * v})`;
+          g.lineWidth = mix(0.8, radius * 1.25, v * v);
+          g.beginPath();
+          g.moveTo(...spot(s));
+          g.lineTo(...spot(s + back / steps * 1.15 > now ? now : s + back / steps * 1.15));
+          g.stroke();
+        }
+        const [x, y] = spot(now), last = flight(now).hits.at(-1);
+        const press = last ? 0.16 * last[1] * Math.exp(-(now - last[0]) * 16) : 0;
+        g.fillStyle = `rgba(${WHITE},${inn})`;
+        g.beginPath();
+        g.ellipse(x, y + radius * press, radius * (1 + press), radius * (1 - press), 0, 0, Math.PI * 2);
+        g.fill();
+        // A tracking frame locks on and keeps up, a touch behind the ball.
+        const lock = easeOut(clamp((t - 0.35) / 0.6));
+        if (lock > 0) {
+          let tx = 0, ty = 0;
+          for (let k = 0; k < 8; k++) { const [a, b] = spot(Math.max(0, now - k * 0.008)); tx += a / 8; ty += b / 8; }
+          const half = radius * mix(3.6, 2.1, lock), arm = radius * 0.95;
+          g.strokeStyle = `rgba(${WHITE},${0.8 * lock})`;
+          g.lineWidth = 1.1;
+          g.lineJoin = "miter";
+          g.beginPath();
+          for (const [h, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+            const px = tx + h * half, py = Math.min(floor - 1.5, ty + v * half);
+            g.moveTo(px - h * arm, py);
+            g.lineTo(px, py);
+            g.lineTo(px, py - v * arm);
+          }
+          g.stroke();
         }
       }
-      function ball(t, ink) {
-        const floor = box.y + box.h - 1, span = box.w - 6;
-        for (let c = box.x; c < box.x + box.w; c++) light(ink, c, floor, 0.34);
-        const at = s => {
-          const run = ((s * 10) % (span * 2) + span * 2) % (span * 2);
-          return [box.x + 3 + (run < span ? run : span * 2 - run), floor - 2.6 - Math.abs(Math.sin(s * 1.7)) * (box.h - 6)];
-        };
-        for (let k = 40; k > 0; k--) {
-          const [x, y] = at(t - k * 0.025), fade = 1 - k / 41;
-          spot(ink, x, y, 0.35 + fade * 0.75, 0.8 * fade * fade);
-        }
-        const [x, y] = at(t);
-        spot(WHITE, x, y, 1.6, 1);
-      }
-      // "NullSign" in joined-up handwriting: pen strokes on a 70 by 22 pad,
-      // slanted, then smoothed through their points into even steps. Each step
-      // is [x, y, how far down the pen is heading], as pens press harder there.
+
+      // Sign: "NullSign" in joined-up handwriting. Pen strokes on a 70 by 22
+      // pad, slanted, then smoothed through their points into even steps.
       const SLANT = 0.3;
       const STROKES = [
         [[0.8, 11.4], [0, 13.2], [1.4, 14.2], [3, 11.4], [3.8, 6.4], [4.4, 1.6], [5.8, 3.2], [7.8, 8.6], [9.8, 13.8], [10.6, 9], [11.2, 4.2], [12.2, 0.8], [13.8, -0.2], [15, 1]],
@@ -1470,131 +1573,220 @@
         [[46, 3.2], [46, 4]],
         [[54, 8.2], [51.6, 7.7], [49.9, 10], [49.7, 12.8], [51.4, 14], [53.4, 12], [54.4, 8.2], [54.2, 13], [53.6, 17.2], [51.6, 19.5], [49.9, 18.3], [51.6, 16.1], [55.2, 13.4], [57.4, 9.4], [58.6, 7.7], [59.1, 9.4], [58.6, 14], [59.4, 10.6], [61.3, 8], [63.2, 7.9], [63.7, 10], [63.4, 12.6], [64.4, 14], [66.4, 13], [68.6, 11.8], [69.8, 13], [69, 16.6], [65.6, 19.8], [59, 21.4], [46, 21.6], [27, 21.6], [8, 21.6]],
       ];
-      const INK_PATH = STROKES.flatMap(stroke => {
-        const points = stroke.map(([x, y]) => [x + (14 - y) * SLANT, y]), path = [];
-        for (let i = 0; i < points.length - 1; i++) {
-          const a = points[Math.max(0, i - 1)], b = points[i], c = points[i + 1], d = points[Math.min(points.length - 1, i + 2)];
-          const length = Math.hypot(c[0] - b[0], c[1] - b[1]), steps = Math.ceil(length * 3);
-          for (let k = 0; k < steps; k++) {
-            const u = k / steps;
-            path.push([0, 1].map(n => 0.5 * (2 * b[n] + (c[n] - a[n]) * u + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * u * u + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * u * u * u)).concat(Math.max(0, (c[1] - b[1]) / length)));
+      // Each step: where the pen is, how hard it presses, when it gets there,
+      // and whether it was on the paper. Pens slow down for tight turns.
+      const WRITE = 3, FLICK = 0.6;
+      const INK_PATH = [];
+      {
+        let clock = 0;
+        STROKES.forEach(stroke => {
+          const points = stroke.map(([x, y]) => [x + (14 - y) * SLANT, y]);
+          let heading = null;
+          if (INK_PATH.length) clock += 1.5;
+          for (let i = 0; i < points.length - 1; i++) {
+            const a = points[Math.max(0, i - 1)], b = points[i], c = points[i + 1], d = points[Math.min(points.length - 1, i + 2)];
+            const steps = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * 3);
+            for (let k = 0; k < steps; k++) {
+              const u = k / steps, was = INK_PATH.at(-1), down = i + k > 0;
+              const [x, y] = [0, 1].map(n => 0.5 * (2 * b[n] + (c[n] - a[n]) * u + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * u * u + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * u * u * u));
+              const dx = down ? x - was.x : 0, dy = down ? y - was.y : 0, far = Math.hypot(dx, dy), way = Math.atan2(dy, dx);
+              const turn = far && heading !== null ? Math.abs(Math.atan2(Math.sin(way - heading), Math.cos(way - heading))) : 0;
+              if (far) heading = way;
+              clock += far + Math.min(0.5, turn) * 0.8;
+              const press = far ? Math.max(0, dy / far) : 0;
+              INK_PATH.push({ x, y, down, at: clock, press: down ? mix(was.press, press, 0.25) : press });
+            }
           }
-        }
-        return path;
-      });
-      // Where the letters end and the underline begins.
-      const SWIPE = INK_PATH.findLastIndex(([, y]) => y < 13) + 1;
-      function signature(t, ink) {
-        const size = Math.min((box.w + 4) / 71, box.h / 22.5), left = box.x + (box.w - 70 * size) / 2;
+        });
+        // The letters take their time; the underline is one quick flick.
+        const swipe = INK_PATH.findLastIndex(({ y }) => y < 13), split = INK_PATH[swipe].at, end = INK_PATH.at(-1).at;
+        INK_PATH.forEach((step, i) => {
+          step.at = i <= swipe ? step.at / split * WRITE : WRITE + (1 - Math.pow(1 - (step.at - split) / (end - split), 0.55)) * FLICK;
+        });
+      }
+      // The ink stays on its own sheet, so each step is only drawn once.
+      const pen = {
+        sheet: layer(), done: 0,
+        reset() { this.done = 0; this.sheet.cv.width = cols; this.sheet.cv.height = rows; },
+      };
+      function signature(g, t, ink) {
+        const size = Math.min((box.w + 4) / 71, box.h / 23), x0 = box.x + (box.w - 70 * size) / 2;
         // The underline sits squarely on one row of dots.
-        const top = Math.round(box.y + (box.h + 21 * size) / 2) - 21.6 * size;
-        const done = still ? INK_PATH.length : Math.min(INK_PATH.length, Math.floor(t < 3 ? SWIPE * t / 3 : SWIPE + (INK_PATH.length - SWIPE) * (1 - Math.pow(1 - clamp((t - 3) / 0.55), 2))));
-        for (let k = 0; k < done; k++) {
-          const [x, y, press] = INK_PATH[k];
-          spot(ink, left + x * size, top + y * size, 0.46 + press * 0.3, 0.95 + press * 0.05);
+        const y0 = Math.round(box.y + (box.h + 21 * size) / 2) + 0.5 - 21.6 * size;
+        const { sheet } = pen;
+        if (pen.done && (t < 0 || INK_PATH[pen.done - 1].at > t)) pen.reset();
+        sheet.g.strokeStyle = `rgb(${ink})`;
+        sheet.g.lineCap = "round";
+        while (pen.done < INK_PATH.length && INK_PATH[pen.done].at <= t) {
+          const step = INK_PATH[pen.done], was = INK_PATH[pen.done - 1];
+          pen.done++;
+          if (!step.down) continue;
+          sheet.g.lineWidth = size * (0.62 + 0.62 * step.press);
+          sheet.g.beginPath();
+          sheet.g.moveTo(x0 + was.x * size, y0 + was.y * size);
+          sheet.g.lineTo(x0 + step.x * size, y0 + step.y * size);
+          sheet.g.stroke();
         }
-        if (done && done < INK_PATH.length) spot(WHITE, left + INK_PATH[done][0] * size, top + INK_PATH[done][1] * size, 0.8, 1);
+        g.drawImage(sheet.cv, 0, 0);
+        // Once it's signed, light passes over the ink.
+        const shine = (t - WRITE - FLICK - 0.15) / 1.3;
+        if (shine > 0 && shine < 1) {
+          const x = mix(box.x - 24, box.x + box.w + 24, smooth(shine));
+          const sheen = g.createLinearGradient(x - 16, 0, x + 16, 10);
+          sheen.addColorStop(0, `rgba(${WHITE},0)`);
+          sheen.addColorStop(0.5, `rgba(${WHITE},0.75)`);
+          sheen.addColorStop(1, `rgba(${WHITE},0)`);
+          g.globalCompositeOperation = "source-atop";
+          g.fillStyle = sheen;
+          g.fillRect(0, 0, cols, rows);
+          g.globalCompositeOperation = "source-over";
+        }
+        // The tip of the pen glows, then goes out.
+        const tip = INK_PATH[Math.max(0, pen.done - 1)], v = clamp((t + 0.1) / 0.2) * clamp(1 - (t - WRITE - FLICK) / 0.3);
+        if (v > 0 && t < WRITE + FLICK + 0.3) {
+          g.fillStyle = `rgba(${WHITE},${v})`;
+          g.beginPath();
+          g.arc(x0 + tip.x * size, y0 + tip.y * size, size * 0.62, 0, Math.PI * 2);
+          g.fill();
+        }
       }
 
-      const HOLD = 6000, SWEEP = 1500;
-      let index = 0, before = -1, changeAt = 0, startedAt = 0, startedBefore = 0;
-      VERBS.forEach(verb => { verb.type = typeset(verb.text); });
-      function advance(now) {
-        if (now - changeAt < SWEEP + HOLD) return;
-        before = index;
-        startedBefore = startedAt;
-        index = (index + 1) % VERBS.length;
-        changeAt = now;
-        // The pen waits until the sweep has made room for it.
-        startedAt = VERBS[index].scene === signature ? now + SWEEP * 0.7 : now - 1500;
-      }
-      function show(verb, seconds) {
-        verb.scene(Math.max(0, seconds), verb.ink);
-        for (const [c, r] of verb.type.dots) light(verb.ink, textCol + c, textRow + r, 1);
-        if (stacked) for (const [c, r] of restType.dots) light(WHITE, textCol + verb.type.width + 4 + c, textRow + r, 1);
+      // Fades what's drawn so far, from one opacity to another along a line.
+      function fade(g, xa, ya, xb, yb, a, b) {
+        const mask = g.createLinearGradient(xa, ya, xb, yb);
+        mask.addColorStop(0, `rgba(0,0,0,${a})`);
+        mask.addColorStop(1, `rgba(0,0,0,${b})`);
+        g.globalCompositeOperation = "destination-in";
+        g.fillStyle = mask;
+        g.fillRect(0, 0, cols, rows);
+        g.globalCompositeOperation = "source-over";
       }
 
-      function compose(now) {
-        goal.forEach(plane => plane.fill(0));
-        const sweep = before < 0 ? 1 : clamp((now - changeAt) / SWEEP);
-        if (sweep < 1) {
-          // Each dot goes fully dark before it takes on the next picture.
-          const edge = 0.55, front = (0.5 - Math.cos(sweep * Math.PI) / 2) * (1 + edge), wide = cols + rows * 0.6;
-          const passed = (c, r) => clamp((front - (c + r * 0.6) / wide) / edge);
-          veil = (c, r) => 1 - smooth(clamp(passed(c, r) * 2));
-          show(VERBS[before], (now - startedBefore) / 1000);
-          veil = (c, r) => smooth(clamp(passed(c, r) * 2 - 1));
+      // Each verb has the wall for CYCLE seconds. The old picture clears away
+      // from left to right while the new one builds itself.
+      const CYCLE = 7.4, CLEAR = 0.9, LAG = 0.55;
+      let index = 0, before = -1, clock = 0, startedAt = -0.6, startedBefore = 0;
+      const pointer = { x: 0, y: 0, tx: 0, ty: 0, v: 0, on: false };
+
+      function show(verb, t, leaving) {
+        const { g } = picture;
+        g.clearRect(0, 0, cols, rows);
+        verb.scene(g, t, verb.ink);
+        if (verb.spill && stacked) fade(g, 0, box.y - 5, 0, box.y + 3, 0, 1);
+        if (verb.spill && !stacked) fade(g, box.x - 12, 0, box.x + 10, 0, 0, 1);
+        if (leaving > 0) {
+          const x0 = stacked ? 0 : box.x - 12, soft = (cols - x0) * 0.45;
+          const x = mix(x0 - soft, cols + 8, smooth(leaving));
+          fade(g, x, 0, x + soft, soft * 0.25, 0, 1);
         }
-        show(VERBS[index], still ? 2.4 : (now - startedAt) / 1000);
-        veil = null;
-        if (!stacked) for (const [c, r] of restType.dots) light(WHITE, textCol + c, textRow + 10 + r, 1);
+        screen.g.drawImage(picture.cv, 0, 0);
+      }
+
+      function headline(s) {
+        const { g } = screen, verb = VERBS[index], was = VERBS[before], rise = verb.type.size;
+        // Letters lift away one after another as the next word comes up.
+        if (was) was.type.letters.forEach((_, i) => {
+          const u = clamp((s - i * 0.025) / 0.32);
+          put(g, was.type, i, left, top - rise * 0.22 * u * u, 1 - smooth(u));
+        });
+        verb.type.letters.forEach((_, i) => {
+          const u = was ? clamp((s - 0.26 - i * 0.035) / 0.6) : 1;
+          put(g, verb.type, i, left, top + rise * 0.3 * (1 - easeOut(u)), smooth(clamp(u * 1.6)));
+        });
+        const width = was ? mix(was.type.width, verb.type.width, smooth(clamp((s - 0.1) / 0.65))) : verb.type.width;
+        const x = stacked ? left + width + wordGap : left;
+        rest.letters.forEach((_, i) => put(g, rest, i, x, top + lead, 1));
+      }
+
+      function compose() {
+        const { g } = screen, s = clock - startedAt;
+        g.clearRect(0, 0, cols, rows);
+        if (before >= 0 && s < CLEAR) show(VERBS[before], clock - startedBefore - LAG, clamp(s / CLEAR));
+        show(VERBS[index], still ? 4 : s - LAG, 0);
+        headline(s);
         // Dots near the pointer warm up.
-        for (let r = -4; r <= 4; r++) for (let c = -4; c <= 4; c++) {
-          light(WHITE, pointer.x + c, pointer.y + r, 0.42 * (1 - Math.hypot(c, r) / 4.6));
+        if (pointer.v > 0.01) {
+          const reach = 13, warm = g.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, reach);
+          warm.addColorStop(0, `rgba(${WHITE},${0.3 * pointer.v})`);
+          warm.addColorStop(1, `rgba(${WHITE},0)`);
+          g.fillStyle = warm;
+          g.fillRect(pointer.x - reach, pointer.y - reach, reach * 2, reach * 2);
         }
       }
 
-      function draw(elapsed) {
-        const rise = 1 - Math.exp(-elapsed / 28), fall = 1 - Math.exp(-elapsed / 60);
+      function draw() {
+        const w = cols * pitch, h = rows * pitch;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(unlit, 0, 0);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const size = pitch * 3;
-        for (let ink = INKS.length - 1; ink >= 0; ink--) {
-          const have = level[ink], want = goal[ink];
-          for (let i = 0; i < have.length; i++) {
-            // Quick to light, slower to go dark, like the real thing.
-            const v = have[i] += (want[i] - have[i]) * (want[i] > have[i] ? rise : fall);
-            if (v < 0.03) continue;
-            ctx.globalAlpha = v;
-            ctx.drawImage(lamps[ink], originX + (i % cols - 1) * pitch, (Math.floor(i / cols) - 1) * pitch, size, size);
-          }
-        }
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(screen.cv, originX, originY, w, h);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = "destination-in";
+        ctx.drawImage(holes.cv, 0, 0);
+        ctx.globalCompositeOperation = "destination-over";
+        ctx.drawImage(unlit.cv, 0, 0);
+        // Lit dots spill a little light on the glass around them.
+        bloom.g.clearRect(0, 0, bloom.cv.width, bloom.cv.height);
+        bloom.g.drawImage(screen.cv, 0, 0, cols / 3, rows / 3);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.2;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(bloom.cv, originX, originY, bloom.cv.width * 3 * pitch, bloom.cv.height * 3 * pitch);
         ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
       }
 
       let rafId = 0, last = 0, onScreen = true;
       function frame(now) {
         rafId = 0;
         if (document.hidden || !onScreen) return;
-        // Every frame while changing over, about 30 a second otherwise.
-        if (now - last > (now - changeAt < SWEEP ? 10 : 31)) {
-          // After a pause, carry on from where the wall left off.
-          const elapsed = now - last;
-          if (elapsed > 500) { changeAt += elapsed; startedAt += elapsed; startedBefore += elapsed; }
+        const elapsed = now - last;
+        // Sixty a second is plenty, even on faster screens.
+        if (ready && elapsed > 12) {
           last = now;
-          advance(now);
-          compose(now);
-          draw(elapsed);
+          // After a pause, carry on from where the wall left off.
+          const step = Math.min(elapsed, 100) / 1000, ease = 1 - Math.exp(-step * 10);
+          clock += step;
+          pointer.v += ((pointer.on ? 1 : 0) - pointer.v) * ease;
+          pointer.x += (pointer.tx - pointer.x) * ease;
+          pointer.y += (pointer.ty - pointer.y) * ease;
+          if (clock - startedAt >= CYCLE) {
+            before = index;
+            startedBefore = startedAt;
+            index = (index + 1) % VERBS.length;
+            startedAt = clock;
+          }
+          compose();
+          draw();
         }
         rafId = requestAnimationFrame(frame);
       }
       const start = () => { if (!still && !rafId && !document.hidden && onScreen) rafId = requestAnimationFrame(frame); };
+      const redraw = () => { layout(); if (ready) { compose(); draw(); } };
 
-      layout();
+      redraw();
       last = performance.now();
-      changeAt = last - SWEEP;
-      startedAt = last - 1500;
-      compose(last);
-      draw(Infinity);
+      // The headline is set in the page's own typeface, once it has loaded.
+      if (document.fonts && !document.fonts.check("680 20px Inter")) document.fonts.load("680 20px Inter").then(redraw, () => {});
 
       let width = wall.clientWidth;
       addEventListener("resize", () => {
         if (wall.clientWidth === width) return;
         width = wall.clientWidth;
-        layout();
-        compose(performance.now());
-        draw(Infinity);
+        redraw();
       }, { passive: true });
       if (still) return;
       wall.addEventListener("pointermove", event => {
         if (event.pointerType === "touch") return;
-        const box = canvas.getBoundingClientRect();
-        pointer.x = Math.floor((event.clientX - box.left - originX) / pitch);
-        pointer.y = Math.floor((event.clientY - box.top) / pitch);
+        const edge = canvas.getBoundingClientRect();
+        pointer.tx = (event.clientX - edge.left - originX) / pitch;
+        pointer.ty = (event.clientY - edge.top - originY) / pitch;
+        if (!pointer.on && pointer.v < 0.05) { pointer.x = pointer.tx; pointer.y = pointer.ty; }
+        pointer.on = true;
       }, { passive: true });
-      wall.addEventListener("pointerleave", () => { pointer.x = pointer.y = -99; });
+      wall.addEventListener("pointerleave", () => { pointer.on = false; });
       document.addEventListener("visibilitychange", start);
       new IntersectionObserver(entries => { onScreen = entries[entries.length - 1].isIntersecting; start(); }).observe(wall);
       start();
