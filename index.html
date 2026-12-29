@@ -63,6 +63,7 @@
       --dots: "Null Dots", var(--mono);
       --top: 56px;
       --gutter: 24px;
+      --pill: 28px;
     }
     #lineup, #lineup-release, #lineup-features { --app-led: var(--red-led); --app-fill: var(--red-fill); }
     #nullsign, #nullsign-release, #nullsign-features, #appletv-install { --app-led: var(--blue-led); --app-fill: var(--blue-fill); }
@@ -156,7 +157,7 @@
       height: 36px;
       padding: 0 12px;
       border: 0;
-      border-radius: 8px;
+      border-radius: 99px;
       background: transparent;
       color: var(--text-2);
       font-size: 14px;
@@ -254,27 +255,35 @@
     .fresh-badge { color: var(--app-led); font-size: 12.5px; font-weight: 650; }
     .build-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
 
-    /* Buttons */
+    /* Buttons: small pills, each only as wide as its own words */
     .download, .sign-direct, .ipa-copy, .copy-repo, .source-chip, .notes-button, .pwa-btn {
+      position: relative;
       display: inline-flex;
+      flex: 0 0 auto;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      height: 36px;
-      padding: 0 13px;
+      gap: 5px;
+      height: var(--pill);
+      padding: 0 11px;
       border: 0;
-      border-radius: 8px;
+      border-radius: 99px;
       background: var(--raised);
       color: var(--text);
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 550;
       text-decoration: none;
       white-space: nowrap;
     }
+    /* Small to look at, still easy to tap */
+    :is(.download, .sign-direct, .ipa-copy, .copy-repo, .source-chip, .notes-button, .pwa-btn, .dialog-close)::after {
+      content: "";
+      position: absolute;
+      inset: -7px -3px;
+    }
     .download, .pwa-btn { background: var(--app-fill); color: #fff; font-weight: 600; }
-    .download svg, .sign-direct svg, .ipa-copy svg, .copy-repo svg { width: 14px; height: 14px; }
+    .download svg, .sign-direct svg, .ipa-copy svg, .copy-repo svg { width: 13px; height: 13px; }
     .sign-direct svg, .ipa-copy svg, .copy-repo svg { color: var(--text-2); }
-    .ipa-copy { width: 36px; padding: 0; }
+    .ipa-copy { width: var(--pill); padding: 0; }
     .notes-button { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
     .icon-done { display: none; }
     .is-copied .icon-copy { display: none; }
@@ -306,7 +315,7 @@
       line-clamp: 1;
     }
     .whats-new-arrow { flex: 0 0 auto; color: var(--text-3); font-size: 17px; line-height: 1.2; }
-    .app-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .app-actions { display: flex; flex-wrap: wrap; gap: 14px 6px; }
 
     /* App source */
     .source-section { margin-top: 16px; }
@@ -330,9 +339,8 @@
       white-space: nowrap;
       text-overflow: ellipsis;
     }
-    .copy-repo { flex: 0 0 auto; }
-    .source-quick { display: flex; flex: 0 0 auto; gap: 6px; }
-    .source-chip img { display: block; width: 17px; height: 17px; border-radius: 4px; }
+    .source-quick { display: flex; flex: 0 0 auto; gap: 14px 6px; }
+    .source-chip img { display: block; width: 15px; height: 15px; border-radius: 4px; }
     .source-hint { margin: 14px 0 0; color: var(--text-3); font-size: 13.5px; line-height: 1.5; text-align: center; }
     .feed-status:not(:empty)::before { content: " "; }
 
@@ -381,17 +389,18 @@
     .dialog-head h2 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; }
     .dialog-head h2:focus { outline: none; }
     .dialog-close {
+      position: relative;
       display: grid;
-      width: 36px;
-      height: 36px;
+      width: 30px;
+      height: 30px;
       flex: 0 0 auto;
       place-items: center;
       border: 0;
-      border-radius: 8px;
+      border-radius: 99px;
       color: var(--text-2);
       background: var(--raised);
     }
-    .dialog-close svg { width: 15px; height: 15px; }
+    .dialog-close svg { width: 13px; height: 13px; }
     .dialog-content {
       min-height: 0;
       overflow: auto;
@@ -463,8 +472,8 @@
     .help-toggle::after { content: "+"; margin-left: auto; color: var(--text-3); font: 500 18px/1 var(--sans); }
     .install-trouble[open] > .help-toggle::after { content: "−"; }
     .install-trouble p { margin: 0 0 10px; color: var(--text-2); font-size: 14px; line-height: 1.6; }
-    .pwa-btn { height: 40px; margin-bottom: 16px; background: var(--text); color: var(--page); }
-    .pwa-btn svg { width: 15px; height: 15px; }
+    .pwa-btn { height: 32px; padding: 0 14px; margin-bottom: 16px; background: var(--text); color: var(--page); }
+    .pwa-btn svg { width: 14px; height: 14px; }
     .pwa-device:first-child { border-top: 0; }
     .pwa-device .install-steps { margin: 0 0 14px; }
     .pwa-device .install-steps li { margin-bottom: 8px; }
@@ -533,18 +542,18 @@
       .build { flex-wrap: wrap; }
       .build-info { flex: 1 1 0; }
       .build-actions { flex: 1 0 100%; }
-      .build-actions > :is(.download, .sign-direct) { flex: 1 1 0; }
       .builds { gap: 20px; }
       .source-panel { flex-direction: column; align-items: stretch; padding: 16px; }
       .source-url { flex: 1 1 auto; }
-      .source-chip { flex: 1 1 auto; }
     }
     @media (max-width: 720px) {
       .apps { grid-template-columns: minmax(0, 1fr); }
+      .build { flex-wrap: nowrap; }
+      .build-actions { flex: 0 0 auto; }
       .whats-new-text { -webkit-line-clamp: 2; line-clamp: 2; }
     }
     @media (max-width: 600px) {
-      :root { --gutter: 14px; --top: 50px; }
+      :root { --gutter: 14px; --top: 50px; --pill: 30px; }
       main.wrap { padding-top: 14px; }
       .site-nav-actions { gap: 0; margin-right: -10px; }
       .nav-button { height: 40px; padding: 0 10px; }
@@ -562,23 +571,18 @@
       .summary-more, .readout { display: none; }
       .build-inline { display: inline; }
       .builds { gap: 0; margin: 14px 0 0; }
-      .build { flex-wrap: nowrap; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+      .build { gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
       .build h3 { flex: 1 0 100%; font-size: 15px; }
       .build-number { font-size: 13px; line-height: 1.4; }
       .build-meta { font-size: 13px; line-height: 1.4; }
-      .build-actions { flex: 0 0 auto; }
-      .build-actions > :is(.download, .sign-direct) { flex: 0 0 auto; padding: 0 12px; }
-      .download, .sign-direct, .ipa-copy, .notes-button, .source-chip, .copy-repo { height: 38px; }
-      .ipa-copy { width: 38px; }
       .whats-new { padding: 12px 0 14px; }
       .whats-new-text { -webkit-line-clamp: 1; line-clamp: 1; }
 
       .source-section { margin-top: 12px; }
-      .source-panel { gap: 12px; padding: 16px; }
+      .source-panel { gap: 14px; padding: 16px; }
       .source { justify-content: space-between; }
       .source-url { display: none; }
       .source-quick { flex-wrap: wrap; }
-      .source-chip { padding: 0 10px; font-size: 13px; }
       .source-hint { font-size: 13px; text-wrap: balance; }
       .release-dialog {
         --dialog-height: calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -589,14 +593,10 @@
       .dialog-head { padding: 15px 18px 13px; }
       .dialog-content { padding: 16px 18px calc(22px + env(safe-area-inset-bottom)); }
     }
-    @media (max-width: 389px) {
-      .source-chip.is-nullsign { flex-basis: 100%; }
-    }
-    @media (max-width: 374px) {
+    @media (max-width: 359px) {
       .build { flex-wrap: wrap; }
       .build-info { flex: 1 0 100%; }
       .build-actions { flex: 1 0 100%; }
-      .build-actions > :is(.download, .sign-direct) { flex: 1 1 0; }
     }
     @media (max-width: 350px) {
       .brand-word { display: none; }
