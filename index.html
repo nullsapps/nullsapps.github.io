@@ -1459,11 +1459,16 @@
         const [x, y] = at(t);
         spot(WHITE, x, y, 1.6, 1);
       }
-      // "Null", signed in one go: pen strokes on a 46 by 20 pad, smoothed
+      // "NullSign", signed by hand: pen strokes on a 68 by 22 pad, smoothed
       // through their points and cut into even steps.
       const STROKES = [
-        [[1, 16], [3, 10], [5, 3.5], [6.5, 3.5], [8.5, 9], [11, 15.5], [12.4, 14.5], [13.4, 8], [15, 2], [17.5, 0.4]],
-        [[16, 8.6], [16, 12.5], [17.4, 15], [19.6, 14.4], [21.6, 11.6], [22.4, 8.6], [22.2, 12.6], [23.6, 15], [26, 13.4], [29, 8], [30.6, 3], [29.8, 0.6], [28, 1.6], [27.2, 6], [27.4, 12], [29, 15], [31.4, 13.4], [34.6, 8], [36.2, 3], [35.4, 0.6], [33.6, 1.6], [32.8, 6], [33, 12], [34.6, 15], [37.4, 14], [41, 11.6], [44, 11.6], [45, 14.4], [42.4, 17.6], [37, 19], [30, 19], [18, 19], [6, 19]],
+        [[0, 15], [2, 9], [4, 2.5], [5.4, 2.5], [7.2, 8], [9.6, 14.5], [11, 13.6], [12, 7], [13.4, 1.5], [15.6, 0]],
+        [[15, 7.6], [14.8, 11.5], [16, 14], [18, 13.4], [19.4, 10.6], [20, 7.6], [19.9, 11.6], [21, 14], [22.8, 12.6], [25.6, 7.5], [27.2, 2.5], [26.4, 0.3], [24.8, 1.4], [24, 5.5], [24.2, 11], [25.6, 14], [27.8, 12.6], [30.8, 7.5], [32.4, 2.5], [31.6, 0.3], [30, 1.4], [29.2, 5.5], [29.4, 11], [30.8, 14], [32.6, 13]],
+        [[42, 2.6], [40.4, 0.3], [37.6, 0.3], [36.2, 3], [37.6, 6], [40.6, 8.4], [41.4, 11.6], [39.4, 14], [36.4, 13.8], [35, 12]],
+        [[44.6, 3], [44.6, 3.9]],
+        [[44.6, 7.6], [44.4, 11.5], [45.4, 14], [47.2, 13]],
+        [[53.4, 8.4], [51.2, 7.2], [49.2, 9], [49, 12], [50.4, 13.9], [52.4, 12.6], [53.6, 7.8], [53.6, 13], [53.2, 17], [51.4, 18.8], [49.6, 17.6]],
+        [[57.6, 7.4], [57.6, 14], [57.9, 10.4], [59.8, 7.6], [61.6, 8.4], [61.8, 12], [62.6, 14], [64.2, 13.6], [66.2, 12.2], [68, 13.2], [67.4, 16.8], [64.4, 19.6], [59, 21], [46, 21], [28, 21], [4, 21]],
       ];
       const INK_PATH = STROKES.flatMap(points => {
         const path = [];
@@ -1478,11 +1483,11 @@
         return path;
       });
       // Where the letters end and the underline begins.
-      const SWIPE = INK_PATH.findLastIndex(([x, y]) => x < 41 && y < 13) + 1;
+      const SWIPE = INK_PATH.findLastIndex(([, y]) => y < 13) + 1;
       function signature(t, ink) {
-        const size = Math.min(box.w / 46, box.h / 20);
-        const left = box.x + (box.w - 46 * size) / 2, top = box.y + (box.h - 20 * size) / 2;
-        const done = still ? INK_PATH.length : Math.min(INK_PATH.length, Math.floor(t < 2 ? SWIPE * t / 2 : SWIPE + (INK_PATH.length - SWIPE) * (1 - Math.pow(1 - clamp((t - 2) / 0.5), 2))));
+        const size = Math.min((box.w + 3) / 68, box.h / 22);
+        const left = box.x + (box.w - 68 * size) / 2, top = box.y + (box.h - 22 * size) / 2;
+        const done = still ? INK_PATH.length : Math.min(INK_PATH.length, Math.floor(t < 3 ? SWIPE * t / 3 : SWIPE + (INK_PATH.length - SWIPE) * (1 - Math.pow(1 - clamp((t - 3) / 0.55), 2))));
         for (let k = 0; k < done; k++) light(ink, left + INK_PATH[k][0] * size, top + INK_PATH[k][1] * size, 1);
         if (done && done < INK_PATH.length) spot(WHITE, left + INK_PATH[done][0] * size, top + INK_PATH[done][1] * size, 0.8, 1);
       }
