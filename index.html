@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07090d">
+  <meta name="theme-color" content="#12060a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -28,7 +28,7 @@
       font-display: swap;
     }
 
-    /* Frosted graphite glass over a starry sky. Colour
+    /* Frosted graphite glass over each app’s mark. Colour
        belongs to the apps: red is Lineup, blue is NullSign, and everything
        else stays neutral. */
     :root {
@@ -113,15 +113,14 @@
       padding: 28px 0 0;
     }
 
-    /* The sky, behind everything */
-    .sky {
-      position: fixed;
+    /* The artwork, behind everything: each app's mark, huge, in its own color */
+    body { position: relative; }
+    .art {
+      position: absolute;
       z-index: -1;
-      top: 0;
-      left: 0;
+      inset: 0;
       width: 100%;
-      height: 100vh;
-      height: 100lvh;
+      height: 100%;
       pointer-events: none;
     }
 
@@ -647,12 +646,29 @@
       #pwa-banner { display: none; }
     }
     @media print {
-      .site-top, .sky { display: none; }
+      .site-top, .art { display: none; }
     }
   </style>
 </head>
 <body>
-  <canvas class="sky" aria-hidden="true"></canvas>
+  <svg class="art" aria-hidden="true">
+    <defs>
+      <linearGradient id="red-field" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1f050a"/><stop offset="1" stop-color="#100306"/></linearGradient>
+      <linearGradient id="blue-field" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#040a16"/><stop offset="1" stop-color="#05142b"/></linearGradient>
+      <linearGradient id="red-ink" gradientUnits="userSpaceOnUse" x1="30" y1="60" x2="116" y2="80"><stop stop-color="#860f22"/><stop offset="1" stop-color="#3d0711"/></linearGradient>
+      <linearGradient id="blue-ink" gradientUnits="userSpaceOnUse" x1="104" y1="96" x2="44" y2="44"><stop stop-color="#0b458c"/><stop offset="1" stop-color="#071e42"/></linearGradient>
+      <clipPath id="red-side"><path id="red-edge"/></clipPath>
+      <clipPath id="blue-side"><path id="blue-edge"/></clipPath>
+    </defs>
+    <g clip-path="url(#red-side)">
+      <rect width="100%" height="100%" fill="url(#red-field)"/>
+      <path id="lineup-art" fill="url(#red-ink)" d="M56.24 42.74A4.4 4.4 0 0 1 60.07 40.5L87.8 40.5A0.7 0.7 0 0 1 88.41 41.54L81.26 54.26A4.4 4.4 0 0 1 77.43 56.5L49.7 56.5A0.7 0.7 0 0 1 49.09 55.46ZM46.24 63.74A4.4 4.4 0 0 1 50.07 61.5L100.3 61.5A0.7 0.7 0 0 1 100.91 62.54L93.76 75.26A4.4 4.4 0 0 1 89.93 77.5L39.7 77.5A0.7 0.7 0 0 1 39.09 76.46ZM37.3 85.24A4.4 4.4 0 0 1 41.14 83L113.37 83A0.7 0.7 0 0 1 113.98 84.04L106.26 97.76A4.4 4.4 0 0 1 102.43 100L30.2 100A0.7 0.7 0 0 1 29.59 98.96Z"/>
+    </g>
+    <g clip-path="url(#blue-side)">
+      <rect width="100%" height="100%" fill="url(#blue-field)"/>
+      <path id="nullsign-art" fill="url(#blue-ink)" d="M68.76 34.77A6.9 6.9 0 0 1 78.52 35.42L78.66 35.59A6.9 6.9 0 0 1 77.98 45.33L59.48 61.4A5 5 0 0 0 61 69.85L75.23 75.21A0.7 0.7 0 0 1 75.59 76.21L66.72 91.63A3.6 3.6 0 0 1 61.19 92.51L40 73.38A9 9 0 0 1 40.1 59.93ZM76.24 105.73A6.9 6.9 0 0 1 66.48 105.08L66.34 104.91A6.9 6.9 0 0 1 67.02 95.17L85.52 79.1A5 5 0 0 0 84 70.65L69.77 65.29A0.7 0.7 0 0 1 69.41 64.29L78.28 48.87A3.6 3.6 0 0 1 83.81 47.99L105 67.12A9 9 0 0 1 104.9 80.57Z"/>
+    </g>
+  </svg>
   <header class="site-top">
     <div class="site-top-inner wrap">
       <a class="float-mark" href="#top" aria-label="Back to top">
@@ -1301,117 +1317,34 @@
     })();
   </script>
   <script>
-    // A clear night far from town, drawn on the graphics chip: the Milky Way
-    // turning slowly, and now and then a shooting star. It rests while the
-    // page is hidden, and reduced motion gets one still frame.
+    // Lays the artwork out around the cards: red behind Lineup, blue behind
+    // NullSign, split on a slant between them.
     (() => {
-      const canvas = document.querySelector(".sky");
-      const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "low-power" });
-      if (!gl) { canvas.remove(); return; }
-      const VERTEX = `#version 300 es
-        void main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1), 0, 1); }`;
-      // R: size in CSS pixels, S: canvas pixels in each, T: seconds
-      const FRAGMENT = `#version 300 es
-        precision highp float;
-        uniform vec2 R; uniform float S, T; out vec4 color;
-        float hash(vec2 p, uint seed) {
-          uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u) + seed * 2654435769u;
-          uint n = (q.x ^ q.y) * 1597334673u; n = (n ^ (n >> 15)) * 2246822519u;
-          return float((n ^ (n >> 13)) & 0xffffu) / 65535.;
+      const art = document.querySelector(".art"), node = id => document.getElementById(id);
+      const lineup = node("lineup"), nullsign = node("nullsign");
+      function layout() {
+        const w = art.clientWidth, h = art.clientHeight, top = art.getBoundingClientRect().top;
+        const [a, b] = [lineup, nullsign].map(card => card.getBoundingClientRect());
+        const wide = b.left >= a.right - 1, seam = wide ? (a.right + b.left) / 2 : (a.bottom + b.top) / 2 - top;
+        // Side by side, the split takes the slant of Lineup's bars.
+        const mid = (a.top + a.bottom) / 2 - top, lean = wide ? 0.5625 : w * 0.11;
+        const from = wide ? [seam + mid * lean, 0] : [w, seam - lean], to = wide ? [seam - (h - mid) * lean, h] : [0, seam + lean];
+        const edge = `${from} ${to}`;
+        node("red-edge").setAttribute("d", `M0 0 ${wide ? "" : `${w} 0`} ${edge} ${wide ? `0 ${h}` : ""}Z`);
+        node("blue-edge").setAttribute("d", `M${w} ${h} ${wide ? `${w} 0` : ""} ${edge} ${wide ? "" : `0 ${h}`}Z`);
+        const place = (id, x, y, size, cx, cy) => node(id).setAttribute("transform", `translate(${x} ${y}) scale(${size}) translate(${-cx} ${-cy})`);
+        if (wide) {
+          const s = Math.max(w, h * 1.2) / 100;
+          place("lineup-art", w * 0.20, h * 0.52, s * 0.92, 72, 70);
+          place("nullsign-art", w * 0.86, h * 0.56, s * 0.95, 73, 71);
+        } else {
+          place("lineup-art", w * 0.52, seam * 0.52, seam / 62, 72, 70);
+          place("nullsign-art", w * 0.62, seam + (h - seam) * 0.5, (h - seam) / 66, 73, 71);
         }
-        float noise(vec2 p) {
-          vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.);
-          return mix(mix(hash(i, 0u), hash(i + vec2(1, 0), 0u), f.x), mix(hash(i + vec2(0, 1), 0u), hash(i + 1., 0u), f.x), f.y);
-        }
-        float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= .5; } return s; }
-        void finish(vec3 c) {
-          c = 1. - exp(-c * 1.15);
-          color = vec4(c + (hash(gl_FragCoord.xy, 9u) - .5) / 140., 1);
-        }
-        vec3 field(vec2 u, float cell, float bright, uint seed) {
-          vec2 g = u / cell, id = floor(g), f = fract(g);
-          float m = pow(hash(id, seed), 7.), k = hash(id, seed + 3u);
-          vec2 d = (f - .15 - .7 * vec2(hash(id, seed + 1u), hash(id, seed + 2u))) * cell;
-          float r = mix(.42, 1.05, m), q = dot(d, d);
-          float tw = 1. + .35 * sin(T * (.7 + 2. * k) + k * 60.) * step(.3, m);
-          vec3 tint = mix(vec3(1., .80, .62), vec3(.68, .80, 1.), smoothstep(.15, .7, k));
-          return tint * bright * (.12 + 1.9 * m) * tw * (exp(-q / (r * r)) + .05 * m * exp(-q / (r * r * 22.)));
-        }
-        void main() {
-          vec2 u = gl_FragCoord.xy / S, uv = u / R;
-          float a = T * .0022; vec2 pole = vec2(R.x * .5, -R.y * .35), v = u - pole;
-          v = mat2(cos(a), sin(a), -sin(a), cos(a)) * v;
-          vec3 c = mix(vec3(.030, .042, .075), vec3(.006, .009, .020), smoothstep(0., .8, uv.y));
-          // The Milky Way: a bright band split by dark dust
-          vec2 w = mat2(.76, .65, -.65, .76) * (v - vec2(R.x * .06, R.y * .92)) / 420.;
-          float warp = fbm(w * 1.3 + 4.), across = w.y + (warp - .5) * .55;
-          float band = exp(-across * across * 7.), core = exp(-across * across * 34.);
-          float cloud = fbm(w * 3.2 + warp * 1.4), dust = smoothstep(.36, .68, fbm(w * vec2(2.2, 4.6) + 11.));
-          vec3 milk = mix(vec3(.10, .13, .24), vec3(.30, .22, .22), core) * band * (.35 + 1.3 * cloud * cloud);
-          c += milk * (1. - .82 * dust * (.4 + core)) * .95;
-          float dense = .55 + 1.1 * band * (1. - .6 * dust);
-          c += field(v, 7., .34 * dense, 60u) + field(v + 90., 17., .75 * dense, 70u) + field(v + 31., 58., 1.5, 80u);
-          // Now and then, a shooting star
-          float n = floor(T / 13.), s = fract(T / 13.) * 13.;
-          if (s < 1.1) {
-            vec2 from = R * vec2(.15 + .7 * hash(vec2(n, 1), 90u), .72 + .25 * hash(vec2(n, 2), 90u)), dir = normalize(vec2(hash(vec2(n, 3), 90u) < .5 ? -1. : 1., -.45));
-            vec2 p = u - from - dir * s * 520.; float l = dot(p, dir), o = abs(dot(p, vec2(-dir.y, dir.x)));
-            c += vec3(.8, .9, 1.) * smoothstep(-170., 0., l) * step(l, 0.) * exp(-o * o * 1.6) * smoothstep(0., .15, s) * smoothstep(1.1, .5, s);
-          }
-          finish(c * 1.1);
-        }`;
-      const still = matchMedia("(prefers-reduced-motion: reduce)");
-      let at, clock = 40, last = 0, frame = 0;
-      function build() {
-        const program = gl.createProgram();
-        for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
-          const shader = gl.createShader(type);
-          gl.shaderSource(shader, source);
-          gl.compileShader(shader);
-          gl.attachShader(program, shader);
-        }
-        gl.linkProgram(program);
-        at = null;
-        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-        gl.useProgram(program);
-        at = Object.fromEntries(["R", "S", "T"].map(name => [name, gl.getUniformLocation(program, name)]));
       }
-      function draw() {
-        if (!at) return;
-        gl.uniform1f(at.T, clock);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      }
-      function resize() {
-        const w = canvas.clientWidth, h = canvas.clientHeight, s = Math.min(devicePixelRatio || 1, 2);
-        if (!at || !w || !h) return;
-        canvas.width = Math.round(w * s);
-        canvas.height = Math.round(h * s);
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.uniform2f(at.R, w, h);
-        gl.uniform1f(at.S, canvas.width / w);
-        draw();
-      }
-      function tick(now) {
-        frame = requestAnimationFrame(tick);
-        // The sky drifts slowly, so it only needs full speed for a shooting star.
-        if (now - last < (clock % 13 < 1.2 ? 14 : 46)) return;
-        clock += Math.min(0.1, (now - last) / 1000);
-        last = now;
-        draw();
-      }
-      function run() {
-        cancelAnimationFrame(frame);
-        last = performance.now();
-        if (at && !document.hidden && !still.matches) frame = requestAnimationFrame(tick);
-      }
-      build();
-      new ResizeObserver(resize).observe(canvas);
-      document.addEventListener("visibilitychange", run);
-      still.addEventListener("change", run);
-      // A phone may take the graphics back while the page is away.
-      canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); at = null; run(); });
-      canvas.addEventListener("webglcontextrestored", () => { build(); resize(); run(); });
-      run();
+      const sizes = new ResizeObserver(layout);
+      [document.body, lineup, nullsign].forEach(box => sizes.observe(box));
+      layout();
     })();
   </script>
 </body>
