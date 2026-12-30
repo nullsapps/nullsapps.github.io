@@ -35,7 +35,7 @@
       color-scheme: dark;
       --page: #141518;
       --night: #07090d;
-      --frost: rgba(13, 15, 19, 0.74);
+      --frost: rgba(11, 13, 17, 0.77);
       --frost-line: rgba(255, 255, 255, 0.13);
       --panel: #1d1f23;
       --raised: #272a2f;
@@ -182,10 +182,6 @@
       border: 1px solid var(--frost-line);
       border-radius: 14px;
       background: var(--frost);
-    }
-    .apps, .source-panel {
-      -webkit-backdrop-filter: blur(2.5px);
-      backdrop-filter: blur(2.5px);
     }
     .app {
       display: flex;
@@ -576,14 +572,12 @@
       .nav-short { display: inline; }
 
       /* Two cards, with each build on one row */
-      .apps { gap: 12px; overflow: visible; border: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      .apps { gap: 12px; overflow: visible; border: 0; border-radius: 0; background: none; }
       .app {
         padding: 16px;
         border: 1px solid var(--frost-line);
         border-radius: 14px;
         background: var(--frost);
-        -webkit-backdrop-filter: blur(2.5px);
-        backdrop-filter: blur(2.5px);
       }
       .app + .app { box-shadow: none; }
       .app-head { gap: 12px; }
@@ -1321,29 +1315,161 @@
   </script>
   <script>
     // A lava lamp of small gel logos: Lineup's float in the red half, NullSign's
-    // in the blue. They rise and sink, press flat where they touch, and jiggle
-    // back into shape. It rests while the page is hidden, and holds still for
+    // in the blue. Each logo is a soft field; the graphics chip adds the fields
+    // up, so neighbours melt together and stretch apart, then lights the result
+    // as clear gel. It rests while the page is hidden, and holds still for
     // reduced motion.
     (() => {
-      const node = id => document.getElementById(id), art = document.querySelector("svg.art"), canvas = node("gel"), ctx = canvas.getContext("2d");
+      const node = id => document.getElementById(id), art = document.querySelector("svg.art"), canvas = node("gel");
       const lineup = node("lineup"), nullsign = node("nullsign");
       const still = matchMedia("(prefers-reduced-motion: reduce)");
-      const mark = (d, cx, cy) => d.match(/M[^M]*/g).map(part => {
-        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("d", part);
-        const length = path.getTotalLength(), count = Math.round(length / 2.4);
-        let points = Array.from({ length: count }, (_, i) => { const p = path.getPointAtLength(length * i / count); return [(p.x - cx) / 43, (p.y - cy) / 43]; });
-        // Gel has no sharp corners
-        for (let n = 0; n < 3; n++) points = points.map((p, i) => { const a = points.at(i - 1), b = points[(i + 1) % count]; return [0, 1].map(k => (a[k] + 2 * p[k] + b[k]) / 4); });
-        return points;
-      });
+      const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, powerPreference: "low-power" });
+      // Half extents of each mark, for bumping into things
       const KINDS = [
-        { parts: mark("M56.24 42.74A4.4 4.4 0 0 1 60.07 40.5L87.8 40.5A0.7 0.7 0 0 1 88.41 41.54L81.26 54.26A4.4 4.4 0 0 1 77.43 56.5L49.7 56.5A0.7 0.7 0 0 1 49.09 55.46ZM46.24 63.74A4.4 4.4 0 0 1 50.07 61.5L100.3 61.5A0.7 0.7 0 0 1 100.91 62.54L93.76 75.26A4.4 4.4 0 0 1 89.93 77.5L39.7 77.5A0.7 0.7 0 0 1 39.09 76.46ZM37.3 85.24A4.4 4.4 0 0 1 41.14 83L113.37 83A0.7 0.7 0 0 1 113.98 84.04L106.26 97.76A4.4 4.4 0 0 1 102.43 100L30.2 100A0.7 0.7 0 0 1 29.59 98.96Z", 71.75, 70.25), size: 1, shine: "#ffb3b0", light: "#ff5a62", body: "#f02840", deep: "#8c0d22" },
-        { parts: mark("M68.76 34.77A6.9 6.9 0 0 1 78.52 35.42L78.66 35.59A6.9 6.9 0 0 1 77.98 45.33L59.48 61.4A5 5 0 0 0 61 69.85L75.23 75.21A0.7 0.7 0 0 1 75.59 76.21L66.72 91.63A3.6 3.6 0 0 1 61.19 92.51L40 73.38A9 9 0 0 1 40.1 59.93ZM76.24 105.73A6.9 6.9 0 0 1 66.48 105.08L66.34 104.91A6.9 6.9 0 0 1 67.02 95.17L85.52 79.1A5 5 0 0 0 84 70.65L69.77 65.29A0.7 0.7 0 0 1 69.41 64.29L78.28 48.87A3.6 3.6 0 0 1 83.81 47.99L105 67.12A9 9 0 0 1 104.9 80.57Z", 72.5, 70.25), size: 1.08, shine: "#b5e0ff", light: "#45adff", body: "#0f86f2", deep: "#08407f" },
+        { d: "M56.24 42.74A4.4 4.4 0 0 1 60.07 40.5L87.8 40.5A0.7 0.7 0 0 1 88.41 41.54L81.26 54.26A4.4 4.4 0 0 1 77.43 56.5L49.7 56.5A0.7 0.7 0 0 1 49.09 55.46ZM46.24 63.74A4.4 4.4 0 0 1 50.07 61.5L100.3 61.5A0.7 0.7 0 0 1 100.91 62.54L93.76 75.26A4.4 4.4 0 0 1 89.93 77.5L39.7 77.5A0.7 0.7 0 0 1 39.09 76.46ZM37.3 85.24A4.4 4.4 0 0 1 41.14 83L113.37 83A0.7 0.7 0 0 1 113.98 84.04L106.26 97.76A4.4 4.4 0 0 1 102.43 100L30.2 100A0.7 0.7 0 0 1 29.59 98.96Z", cx: 71.75, cy: 70.25, slim: 0.86, a: 1.08, b: 0.8 },
+        { d: "M68.76 34.77A6.9 6.9 0 0 1 78.52 35.42L78.66 35.59A6.9 6.9 0 0 1 77.98 45.33L59.48 61.4A5 5 0 0 0 61 69.85L75.23 75.21A0.7 0.7 0 0 1 75.59 76.21L66.72 91.63A3.6 3.6 0 0 1 61.19 92.51L40 73.38A9 9 0 0 1 40.1 59.93ZM76.24 105.73A6.9 6.9 0 0 1 66.48 105.08L66.34 104.91A6.9 6.9 0 0 1 67.02 95.17L85.52 79.1A5 5 0 0 0 84 70.65L69.77 65.29A0.7 0.7 0 0 1 69.41 64.29L78.28 48.87A3.6 3.6 0 0 1 83.81 47.99L105 67.12A9 9 0 0 1 104.9 80.57Z", cx: 72.5, cy: 70.25, slim: 1, a: 1.0, b: 0.94 },
       ];
-      let w = 0, h = 0, scale = 1, seam, gels = [], last = 0, frame = 0;
+      const REACH = 1.75, N = 128;
+      let w = 0, h = 0, scale = 1, seam, gels = [], last = 0, frame = 0, clock = Math.random() * 100, gpu;
+
+      const VERTEX_LOGO = `#version 300 es
+        layout(location=0) in vec4 place; layout(location=1) in vec4 warp; layout(location=2) in vec4 more;
+        uniform vec2 size; out vec2 at; flat out vec4 info;
+        void main() {
+          vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.;
+          at = q * ${REACH}; info = vec4(place.zw, more.xy);
+          vec2 p = place.xy + mat2(warp.xy, warp.zw) * at * place.z;
+          gl_Position = vec4(p.x / size.x * 2. - 1., 1. - p.y / size.y * 2., 0, 1);
+        }`;
+      // Adds up closeness, thickness, logo and height within the logo. The split
+      // is a wall: nothing is drawn on the other side of it.
+      const FRAGMENT_LOGO = `#version 300 es
+        precision highp float; precision highp sampler2D;
+        in vec2 at; flat in vec4 info; uniform sampler2D marks; uniform float melt; out vec4 sum;
+        void main() {
+          // Jelly never sits quite still
+          vec2 p = at + info.w * vec2(sin(at.y * 2.6 + info.z), sin(at.x * 2.3 + info.z * 1.3));
+          vec2 uv = clamp(p / ${REACH} * .5 + .5, .006, .994);
+          vec3 s = texture(marks, vec2((uv.x + info.y) * .5, uv.y)).rgb;
+          float near = exp(min(-s.r * info.x / melt, 5.5)) * smoothstep(${REACH}, ${REACH} - .35, max(abs(at.x), abs(at.y)));
+          sum = vec4(near, s.g * info.x, s.b, s.b * (at.y - at.x * .35));
+        }`;
+      const VERTEX_PAGE = `#version 300 es
+        out vec2 uv; void main() { uv = vec2(gl_VertexID == 1 ? 2 : 0, gl_VertexID == 2 ? 2 : 0); gl_Position = vec4(uv * 2. - 1., 0, 1); }`;
+      const FRAGMENT_PAGE = `#version 300 es
+        precision highp float; precision highp sampler2D;
+        in vec2 uv; uniform sampler2D field; uniform vec2 size; uniform vec3 seam; uniform float melt, unit; out vec4 color;
+        // Each logo's own dome, plus a bridge of gel where two run together
+        float thick(vec2 p) { vec2 f = texture(field, p).rg; return f.g / unit + .16 * smoothstep(0., 2.6, log(max(f.r, 1e-4))); }
+        void main() {
+          vec4 f = texture(field, uv);
+          if (f.r < .004) { color = vec4(0); return; }
+          vec2 at = vec2(uv.x, 1. - uv.y) * size; bool red = dot(at, seam.xy) < seam.z;
+          float d = -log(f.r) * melt, t = thick(uv), logo = smoothstep(.12, .88, f.b), down = clamp(f.a / (f.b + .02) * .5 + .5, 0., 1.);
+          vec2 e = vec2(1.6) / size;
+          vec2 g = vec2(thick(uv + vec2(e.x, 0)) - thick(uv - vec2(e.x, 0)), thick(uv + vec2(0, e.y)) - thick(uv - vec2(0, e.y))) / 3.2 * unit;
+          vec3 n = normalize(vec3(-g * 1.7, 1)), r = vec3(2. * n.z * n.xy, 2. * n.z * n.z - 1.);
+          vec3 clear = red ? vec3(.42, .004, .05) : vec3(.004, .10, .46), pool = red ? vec3(1., .20, .16) : vec3(.12, .62, 1.);
+          vec3 top = red ? vec3(1., .40, .40) : vec3(.36, .78, 1.), mid = red ? vec3(.95, .07, .16) : vec3(.03, .42, .98), low = red ? vec3(.50, .0, .09) : vec3(.0, .13, .62);
+          vec2 sun = vec2(-.42, .91);
+          float away = max(dot(n.xy, -sun), 0.), edge = 1. - n.z;
+          // Clear jelly: thin at the rim, and light that came in above pools below
+          vec3 jelly = clear * (1.15 - .5 * smoothstep(.1, .7, t)) + pool * (.95 * away * away + .10 * edge);
+          // The logo inside, shaded top to bottom, with the pooled light on it too
+          vec3 core = down < .5 ? mix(top, mid, down * 2.) : mix(mid, low, down * 2. - 1.);
+          core += pool * .42 * away * away - .10 * vec3(1) * edge;
+          vec3 c = mix(jelly, core, logo);
+          // Studio light: a long softbox above, a faint card below, a wet rim
+          float box = smoothstep(.34, .58, r.y) * smoothstep(1.02, .74, r.y) * smoothstep(.85, .25, abs(r.x + .18)) * mix(.3, 1., logo), card = smoothstep(-.35, -.9, r.y) * .10;
+          float wet = .05 + .5 * pow(edge, 2.2);
+          c += vec3(1., .985, .98) * (box * (.34 + wet) + card) + mix(pool, vec3(1), .4) * .10 * smoothstep(-.2, 1., r.y);
+          float inside = smoothstep(.6, -.6, d), a = inside * mix(.58 + .30 * smoothstep(.0, .35, edge), .93, logo); a = max(a, inside * min(1., box * .8 + .6));
+          float halo = exp(-max(d, 0.) / (unit * .34)) * smoothstep(.004, .06, f.r) * .075 * (1. - inside);
+          color = vec4(min(c, 1.) * a + mid * halo, a + halo * .4);
+        }`;
+
+      // A mark as a map of distance to its edge, and of how thick the gel is
+      function map({ d, cx, cy, slim }) {
+        const parts = d.match(/M[^M]*/g).map(part => {
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", part);
+          const length = path.getTotalLength(), points = Array.from({ length: 56 }, (_, i) => { const p = path.getPointAtLength(length * i / 56); return [p.x, p.y]; });
+          const mid = (Math.min(...points.map(p => p[1])) + Math.max(...points.map(p => p[1]))) / 2;
+          return points.map(([x, y]) => [(x - cx) / 43, (mid + (y - mid) * slim - cy) / 43]);
+        });
+        const far = new Float32Array(N * N), fat = new Float32Array(N * N);
+        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+          const x = ((i + 0.5) / N * 2 - 1) * REACH, y = ((j + 0.5) / N * 2 - 1) * REACH;
+          let best = 1e9, inside = false;
+          for (const part of parts) for (let k = 0, l = part.length - 1; k < part.length; l = k++) {
+            const [ax, ay] = part[l], [bx, by] = part[k], ex = bx - ax, ey = by - ay;
+            const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey))), qx = x - ax - t * ex, qy = y - ay - t * ey;
+            best = Math.min(best, qx * qx + qy * qy);
+            if (ay > y !== by > y && x < ax + (y - ay) / (by - ay) * ex) inside = !inside;
+          }
+          far[j * N + i] = Math.sqrt(best) * (inside ? -1 : 1);
+        }
+        const soften = (m, times) => { for (let n = 0; n < times; n++) { const c = m.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i; m[o] = (4 * c[o] + 2 * (c[o - 1] + c[o + 1] + c[o - N] + c[o + N]) + c[o - N - 1] + c[o - N + 1] + c[o + N - 1] + c[o + N + 1]) / 16; } } };
+        // The jelly is the logo swollen until its gaps close: find its outline...
+        const swell = far.map(v => v - 0.1), rimPoints = [];
+        soften(swell, 4);
+        for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
+          const v = swell[j * N + i], a = swell[j * N + i + 1], b = swell[(j + 1) * N + i];
+          if (v > 0 !== a > 0) rimPoints.push(i + v / (v - a), j);
+          if (v > 0 !== b > 0) rimPoints.push(i, j + v / (v - b));
+        }
+        // ...then how far everything is from it, and a dome over the inside
+        const body = new Float32Array(N * N), logo = far.map(v => Math.max(0, Math.min(1, 0.5 - (v + 0.012) / 0.05)));
+        for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+          let best = 1e9;
+          for (let k = 0; k < rimPoints.length; k += 2) best = Math.min(best, (rimPoints[k] - i) ** 2 + (rimPoints[k + 1] - j) ** 2);
+          const o = j * N + i;
+          body[o] = Math.sqrt(best) * 2 * REACH / N * (swell[o] > 0 ? 1 : -1);
+          const p = Math.max(0, Math.min(1, -body[o] / 0.5));
+          fat[o] = 0.62 * Math.sqrt(1 - (1 - p) ** 2);
+        }
+        soften(body, 3); soften(fat, 14);
+        const raised = logo.slice(); soften(raised, 9);
+        for (let o = 0; o < N * N; o++) fat[o] += 0.055 * raised[o];
+        return [body, fat, logo];
+      }
+      const maps = gl && KINDS.map(map);
+
+      function build() {
+        gpu = null;
+        if (!gl || !gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) return;
+        const program = (...sources) => {
+          const made = gl.createProgram();
+          sources.forEach((source, i) => { const s = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER); gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(made, s); });
+          gl.linkProgram(made);
+          return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : console.warn(sources.length, gl.getProgramInfoLog(made));
+        };
+        const logo = program(VERTEX_LOGO, FRAGMENT_LOGO), page = program(VERTEX_PAGE, FRAGMENT_PAGE);
+        if (!logo || !page) return;
+        const texture = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [["MIN_FILTER", "LINEAR"], ["MAG_FILTER", "LINEAR"], ["WRAP_S", "CLAMP_TO_EDGE"], ["WRAP_T", "CLAMP_TO_EDGE"]]) gl.texParameteri(gl.TEXTURE_2D, gl["TEXTURE_" + k], gl[v]); return t; };
+        const marks = texture(), both = new Float32Array(N * N * 8);
+        maps.forEach((layers, k) => { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = (j * N * 2 + k * N + i) * 4; layers.forEach((layer, n) => { both[o + n] = layer[j * N + i]; }); } });
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, N * 2, N, 0, gl.RGBA, gl.FLOAT, both);
+        const field = texture(), target = gl.createFramebuffer(), shape = gl.createVertexArray(), data = gl.createBuffer(), none = gl.createVertexArray();
+        gl.bindVertexArray(shape); gl.bindBuffer(gl.ARRAY_BUFFER, data);
+        for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(i, 1); }
+        const find = (p, names) => Object.fromEntries(names.map(name => [name, gl.getUniformLocation(p, name)]));
+        gpu = { logo, page, marks, field, target, shape, data, none, inLogo: find(logo, ["size", "melt"]), inPage: find(page, ["size", "melt", "unit", "seam"]) };
+      }
+      function fit() {
+        if (!gpu) return;
+        // The field is smooth, so it can be coarser than the screen
+        gpu.fw = Math.round(w * scale * 0.7); gpu.fh = Math.round(h * scale * 0.7);
+        gl.bindTexture(gl.TEXTURE_2D, gpu.field);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, gpu.fw, gpu.fh, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, gpu.target);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, gpu.field, 0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) gpu = null;
+      }
+
       // Distance past the split: negative on the red side, positive on the blue
       const past = (x, y) => (seam.wide ? x : y) - seam.at;
+      const base = () => Math.max(26, Math.min(36, Math.sqrt(w * h / 2) * 0.045));
       function layout() {
         const nw = art.clientWidth, nh = art.clientHeight, top = art.getBoundingClientRect().top;
         if (!nw || !nh) return;
@@ -1352,152 +1478,127 @@
         // Straight down between the cards, or straight across when they stack
         node("red-edge").setAttribute("d", wide ? `M0 0H${at}V${nh}H0Z` : `M0 0H${nw}V${at}H0Z`);
         node("blue-edge").setAttribute("d", wide ? `M${at} 0H${nw}V${nh}H${at}Z` : `M0 ${at}H${nw}V${nh}H0Z`);
-        const turned = seam && seam.wide !== wide;
+        const fresh = !gels.length || seam.wide !== wide || Math.abs(nw - w) > 80;
         seam = { wide, at };
-        const fresh = !gels.length || turned || Math.abs(nw - w) > 80;
         for (const g of gels) { g.x *= nw / w; g.y *= nh / h; }
         w = nw; h = nh;
-        scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(9e6 / (w * h)));
+        scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(7e6 / (w * h)));
         canvas.width = Math.round(w * scale);
         canvas.height = Math.round(h * scale);
+        fit();
         if (fresh) fill();
         draw();
       }
       function fill() {
         gels = [];
-        const half = Math.sqrt(w * h / 2), base = Math.max(22, Math.min(34, half * 0.042)), count = Math.round(Math.min(40, 12 + half / 40));
+        const half = Math.sqrt(w * h / 2), count = Math.round(Math.min(36, 13 + half / 42));
         for (let kind = 0; kind < 2; kind++) for (let i = 0; i < count; i++) {
-          const r = base * KINDS[kind].size * [1.25, 0.8, 1, 0.65, 1.1, 0.9][i % 6];
+          const r = base() * [1.25, 0.8, 1, 0.68, 1.1, 0.9][i % 6];
           let x, y, tries = 0;
           do { x = r + Math.random() * (w - 2 * r); y = r + Math.random() * (h - 2 * r); }
-          while (++tries < 300 && ((kind ? past(x, y) : -past(x, y)) < r || gels.some(g => Math.hypot(g.x - x, g.y - y) < (g.r + r))));
-          gels.push({ kind, r, x, y, vx: 0, vy: 0, a: 0, va: 0, heat: 0.5, goal: Math.round(Math.random()), seed: Math.random() * 99, xx: 0, xy: 0, yy: 0, dxx: 0, dxy: 0, dyy: 0, hits: [] });
+          while (++tries < 300 && ((kind ? past(x, y) : -past(x, y)) < r || gels.some(g => Math.hypot(g.x - x, g.y - y) < g.r + r)));
+          gels.push({ kind, r, x, y, vx: 0, vy: 0, a: 0, va: 0, heat: 0.5, goal: Math.round(Math.random()), seed: Math.random() * 99, xx: 0, xy: 0, yy: 0, dxx: 0, dxy: 0, dyy: 0 });
         }
-        for (let i = 0; i < 700; i++) step(1 / 30);
+        for (let i = 0; i < 1400; i++) step(1 / 60);
       }
-      // How far a logo reaches from its middle in one direction
-      function reach(g, nx, ny) {
-        const c = Math.cos(g.a), s = Math.sin(g.a), lx = nx * c + ny * s, ly = ny * c - nx * s;
-        let most = 0;
-        for (const part of KINDS[g.kind].parts) for (let i = 0; i < part.length; i += 3) most = Math.max(most, part[i][0] * lx + part[i][1] * ly);
-        return most * g.r;
-      }
-      // Press a logo against something: it is pushed back, squashes and bulges
-      function press(g, nx, ny, room, deep, dt) {
-        g.hits.push([nx, ny, room]);
-        const push = deep * 9 * dt, into = Math.max(0, g.vx * nx + g.vy * ny), slow = into * Math.min(1, 3 * dt);
-        g.vx -= nx * (push + slow); g.vy -= ny * (push + slow);
-        const q = deep / g.r * 34 * dt;
-        g.dxx += q * (0.7 * ny * ny - nx * nx); g.dyy += q * (0.7 * nx * nx - ny * ny); g.dxy -= q * 1.7 * nx * ny;
+      const extent = (g, nx, ny) => { const { a, b } = KINDS[g.kind], c = Math.cos(g.a), s = Math.sin(g.a); return g.r * Math.hypot(a * (nx * c + ny * s), b * (ny * c - nx * s)); };
+      // Pressure builds gradually as two surfaces near, so nothing ever snaps
+      function press(g, nx, ny, deep, dt) {
+        const p = deep * deep / (deep + 0.12);
+        g.vx -= nx * p * 420 * dt; g.vy -= ny * p * 420 * dt;
+        const into = Math.max(0, g.vx * nx + g.vy * ny) * Math.min(1, p * 14 * dt);
+        g.vx -= nx * into; g.vy -= ny * into;
+        const q = p * 95 * dt;
+        g.dxx += q * (0.75 * ny * ny - nx * nx); g.dyy += q * (0.75 * nx * nx - ny * ny); g.dxy -= q * 1.75 * nx * ny;
       }
       function step(dt) {
         const now = clock += dt;
         for (const g of gels) {
-          g.hits.length = 0;
           // Warm at the bottom of its half, cool at the top
           const depth = g.kind ? past(g.x, g.y) : -past(g.x, g.y), sign = g.kind ? 1 : -1;
-          const low = seam.wide ? g.y / h : g.kind ? past(g.x, g.y) / (h - seam.at) : g.y / seam.at;
+          const low = seam.wide ? g.y / h : g.kind ? depth / (h - seam.at) : g.y / seam.at;
           if (low > 0.86) g.goal = 1; else if (low < 0.14) g.goal = 0;
           g.heat += (g.goal - g.heat) * 0.3 * dt;
-          g.vy += (0.5 - g.heat) * 26 * dt;
-          g.vx += Math.sin(now * 0.23 + g.seed) * 6 * dt;
-          g.vx *= 1 - 0.42 * dt; g.vy *= 1 - 0.42 * dt;
-          g.va += (Math.sin(now * 0.17 + g.seed * 2) * 0.22 - g.a) * 0.5 * dt - g.va * 0.7 * dt;
+          g.vy += (0.5 - g.heat) * 30 * dt;
+          g.vx += Math.sin(now * 0.23 + g.seed) * 7 * dt;
+          g.vx *= 1 - 0.45 * dt; g.vy *= 1 - 0.45 * dt;
+          g.va += ((Math.sin(now * 0.17 + g.seed * 2) * 0.24 - g.a) * 0.9 - g.va * 1.1) * dt;
           for (const [nx, ny, room] of [[-1, 0, g.x], [1, 0, w - g.x], [0, -1, g.y], [0, 1, h - g.y], [seam.wide ? -sign : 0, seam.wide ? 0 : -sign, depth]]) {
-            if (room > g.r * 1.2) continue;
-            const deep = reach(g, nx, ny) - room;
-            if (deep > 0) press(g, nx, ny, room, deep, dt);
+            if (room > g.r * 1.3) continue;
+            const deep = (extent(g, nx, ny) * 1.1 - room) / g.r;
+            if (deep > 0) press(g, nx, ny, deep, dt);
           }
         }
         for (let i = 0; i < gels.length; i++) for (let j = i + 1; j < gels.length; j++) {
-          const a = gels[i], b = gels[j], dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;
-          if (a.kind !== b.kind || far > (a.r + b.r) * 1.15) continue;
-          const nx = dx / far, ny = dy / far, ra = reach(a, nx, ny), rb = reach(b, -nx, -ny), deep = ra + rb - far;
+          const a = gels[i], b = gels[j], dx = b.x - a.x, dy = b.y - a.y;
+          if (a.kind !== b.kind || Math.abs(dx) + Math.abs(dy) > (a.r + b.r) * 1.7) continue;
+          const far = Math.hypot(dx, dy) || 1, nx = dx / far, ny = dy / far;
+          const deep = (extent(a, nx, ny) + extent(b, nx, ny) - far) / Math.min(a.r, b.r) + 0.06;
           if (deep <= 0) continue;
-          const room = far * ra / (ra + rb), spin = (a.vx - b.vx) * ny - (a.vy - b.vy) * nx;
-          press(a, nx, ny, room, deep * 0.5, dt); press(b, -nx, -ny, far - room, deep * 0.5, dt);
-          a.va += spin * 0.012 * dt; b.va += spin * 0.012 * dt;
+          const light = 2 * b.r * b.r / (a.r * a.r + b.r * b.r), spin = ((a.vx - b.vx) * ny - (a.vy - b.vy) * nx) * 0.012 * dt;
+          press(a, nx, ny, deep * Math.sqrt(light), dt); press(b, -nx, -ny, deep * Math.sqrt(2 - light), dt);
+          a.va += spin; b.va += spin;
         }
         for (const g of gels) {
           g.x += g.vx * dt; g.y += g.vy * dt; g.a += g.va * dt;
           // The jiggle: a loose spring back to the logo's own shape
-          for (const k of ["xx", "xy", "yy"]) { g["d" + k] += (-90 * g[k] - 3.4 * g["d" + k]) * dt; g[k] = Math.max(-0.3, Math.min(0.3, g[k] + g["d" + k] * dt)); }
-        }
-      }
-      let clock = Math.random() * 100;
-      function shape(g) {
-        const c = Math.cos(g.a) * g.r, s = Math.sin(g.a) * g.r;
-        return KINDS[g.kind].parts.map(part => part.map(([px, py]) => {
-          let x = px * c - py * s, y = px * s + py * c;
-          [x, y] = [x + g.xx * x + g.xy * y, y + g.xy * x + g.yy * y];
-          // Flatten softly where something presses, and bulge beside it
-          for (const [nx, ny, room] of g.hits) {
-            const soft = g.r * 0.34, along = x * nx + y * ny, over = along - (room - soft);
-            if (over <= 0) continue;
-            const back = over - soft * (1 - Math.exp(-over / soft)), side = (y * nx - x * ny) * 0.55 * back / g.r;
-            x -= nx * back + ny * side; y -= ny * back - nx * side;
-          }
-          return [x, y];
-        }));
-      }
-      function trace(parts) {
-        ctx.beginPath();
-        for (const part of parts) {
-          part.forEach((p, i) => { const q = part[(i + 1) % part.length], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; if (i) ctx.quadraticCurveTo(p[0], p[1], mx, my); else ctx.moveTo(mx, my); });
-          const p = part[0], q = part[1]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+          for (const k of ["xx", "xy", "yy"]) { g["d" + k] += (-110 * g[k] - 3.6 * g["d" + k]) * dt; g[k] = Math.max(-0.26, Math.min(0.26, g[k] + g["d" + k] * dt)); }
         }
       }
       function draw() {
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const from = scrollY - 80, to = scrollY + innerHeight + 80;
-        for (const g of gels) {
-          if (g.y < from || g.y > to) continue;
-          const { shine, light, body, deep } = KINDS[g.kind], r = g.r;
-          ctx.setTransform(scale, 0, 0, scale, g.x * scale, g.y * scale);
-          // A little light spilling into the liquid around it
-          const halo = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 1.8);
-          halo.addColorStop(0, body + "30"); halo.addColorStop(1, body + "00");
-          ctx.fillStyle = halo; ctx.fillRect(-r * 1.8, -r * 1.8, r * 3.6, r * 3.6);
-          // Plumped a little, with a bright lip where light enters the gel
-          const parts = shape(g), fill = ctx.createLinearGradient(-r * 0.35, -r * 0.8, r * 0.35, r * 0.8);
-          fill.addColorStop(0, light); fill.addColorStop(0.45, body); fill.addColorStop(1, deep);
-          trace(parts);
-          ctx.lineJoin = "round"; ctx.lineWidth = r * 0.08;
-          ctx.strokeStyle = ctx.fillStyle = shine; ctx.stroke(); ctx.fill();
-          ctx.translate(r * 0.025, r * 0.045);
-          trace(parts);
-          ctx.lineWidth = r * 0.03;
-          ctx.strokeStyle = ctx.fillStyle = fill; ctx.stroke(); ctx.fill();
-          // and a wet glint inside
-          ctx.translate(-r * 0.03, -r * 0.05);
-          ctx.save(); trace(parts); ctx.clip();
-          const glint = ctx.createRadialGradient(-r * 0.3, -r * 0.55, 0, -r * 0.3, -r * 0.55, r * 0.75);
-          glint.addColorStop(0, "#ffffff70"); glint.addColorStop(1, "#ffffff00");
-          ctx.fillStyle = glint; ctx.fillRect(-r * 1.4, -r * 1.4, r * 2.8, r * 2.8);
-          ctx.restore();
+        if (!gpu || !w) return;
+        const list = new Float32Array(gels.length * 12), melt = base() * 0.13;
+        gels.forEach((g, i) => {
+          const c = Math.cos(g.a), s = Math.sin(g.a), a = 1 + g.xx, b = g.xy, d = 1 + g.yy;
+          const wobble = 0.018 + Math.min(0.05, (Math.abs(g.dxx) + Math.abs(g.dyy)) * 0.02);
+          list.set([g.x, g.y, g.r, g.kind, a * c + b * s, b * c + d * s, b * c - a * s, d * c - b * s, clock * 1.7 + g.seed, wobble, 0, 0], i * 12);
+        });
+        gl.bindFramebuffer(gl.FRAMEBUFFER, gpu.target);
+        gl.viewport(0, 0, gpu.fw, gpu.fh);
+        gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+        gl.useProgram(gpu.logo);
+        gl.uniform2f(gpu.inLogo.size, w, h); gl.uniform1f(gpu.inLogo.melt, melt);
+        gl.bindTexture(gl.TEXTURE_2D, gpu.marks);
+        gl.bindVertexArray(gpu.shape);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gpu.data); gl.bufferData(gl.ARRAY_BUFFER, list, gl.DYNAMIC_DRAW);
+        gl.enable(gl.SCISSOR_TEST);
+        const half = gels.length / 2, cut = Math.round(seam.wide ? seam.at / w * gpu.fw : (1 - seam.at / h) * gpu.fh);
+        for (const kind of [0, 1]) {
+          for (let i = 0; i < 3; i++) gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, kind * half * 48 + i * 16);
+          if (seam.wide) gl.scissor(kind ? cut : 0, 0, kind ? gpu.fw - cut : cut, gpu.fh); else gl.scissor(0, kind ? 0 : cut, gpu.fw, kind ? cut : gpu.fh - cut);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, half);
         }
+        gl.disable(gl.SCISSOR_TEST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.disable(gl.BLEND);
+        gl.useProgram(gpu.page);
+        gl.uniform2f(gpu.inPage.size, w, h); gl.uniform1f(gpu.inPage.melt, melt); gl.uniform1f(gpu.inPage.unit, base()); gl.uniform3f(gpu.inPage.seam, seam.wide ? 1 : 0, seam.wide ? 0 : 1, seam.at);
+        gl.bindTexture(gl.TEXTURE_2D, gpu.field);
+        gl.bindVertexArray(gpu.none);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
       function tick(now) {
         frame = requestAnimationFrame(tick);
-        // Full speed only while something is being squashed or still jiggling
-        const busy = gels.some(g => g.hits.length || Math.abs(g.dxx) + Math.abs(g.dyy) > 0.05);
-        if (now - last < (busy ? 15 : 31)) return;
-        const dt = Math.min(0.05, (now - last) / 1000);
+        const dt = Math.min(0.05, (now - last) / 1000), parts = Math.ceil(dt * 120);
         last = now;
-        step(dt / 2); step(dt / 2);
+        for (let i = 0; i < parts; i++) step(dt / parts);
         draw();
       }
       function run() {
         cancelAnimationFrame(frame);
         last = performance.now();
-        if (!document.hidden && !still.matches) frame = requestAnimationFrame(tick);
+        if (gpu && !document.hidden && !still.matches) frame = requestAnimationFrame(tick);
       }
+      build();
       const sizes = new ResizeObserver(layout);
       [document.body, lineup, nullsign].forEach(box => sizes.observe(box));
-      addEventListener("scroll", () => { if (still.matches) draw(); }, { passive: true });
       document.addEventListener("visibilitychange", run);
       still.addEventListener("change", run);
+      // A phone may take the graphics back while the page is away.
+      canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); gpu = null; run(); });
+      canvas.addEventListener("webglcontextrestored", () => { build(); layout(); run(); });
       layout();
       run();
     })();
