@@ -113,7 +113,7 @@
     .app { display: flex; flex-direction: column; min-width: 0; padding: 0 var(--side) 44px; background: var(--set); color: #fff; }
     #lineup, #lineup-release, #lineup-features { --set: #151518; --ink: #fd3142; --shot: url("assets/lineup-solid-900.webp"); }
     #nullsign, .release-dialog { --set: #0045a4; --ink: #29d0b0; --shot: url("assets/nullsign-solid-900.webp"); }
-    .shot { --tall: clamp(min(33vw, 300px), 41svh, min(33vw, 520px)); position: relative; flex: 0 0 auto; height: var(--tall); margin: 0 calc(var(--side) * -1); overflow-x: clip; }
+    .shot { --tall: clamp(min(25vw, 220px), 29svh, min(25vw, 360px)); position: relative; flex: 0 0 auto; height: var(--tall); margin: 0 calc(var(--side) * -1); overflow-x: clip; }
     /* Sized so the logo fits between the menu and the name. The photo may run
        past the box, so the shadow is never cut off. */
     .shot img { position: absolute; top: calc(50% + 20px); left: 50%; width: calc((var(--tall) - 84px) * 1.73); max-width: none; height: auto; transform: translate(-50%, -50%); pointer-events: none; }
@@ -241,7 +241,7 @@
       position: relative;
       overflow: hidden;
       align-items: flex-end;
-      min-height: 172px;
+      min-height: 148px;
       padding: 20px 24px 18px;
       border-bottom: 1px solid var(--line);
     }
@@ -250,12 +250,12 @@
       position: absolute;
       top: 50%;
       right: 44px;
-      width: 200px;
+      width: 160px;
       aspect-ratio: 4 / 3;
       background: var(--shot) center / cover;
       transform: translateY(-50%);
     }
-    .dialog-head > div { position: relative; min-width: 0; max-width: calc(100% - 206px); }
+    .dialog-head > div { position: relative; min-width: 0; max-width: calc(100% - 180px); }
     .dialog-kicker { margin: 0 0 4px; color: var(--text-2); font-size: 13.5px; font-weight: 550; line-height: 1.35; }
     .dialog-head h2 { margin: 0; font-size: 30px; font-weight: 750; line-height: 1.05; letter-spacing: -0.04em; text-wrap: balance; }
     .dialog-head h2:focus { outline: none; }
@@ -427,7 +427,7 @@
 
       .apps { grid-template-columns: minmax(0, 1fr); }
       .app { padding-bottom: 32px; }
-      .shot { --tall: clamp(216px, 61vw, 360px); }
+      .shot { --tall: clamp(170px, 48vw, 280px); }
       .app-name { margin-top: -18px; font-size: clamp(48px, 15vw, 72px); }
       .app-kind { margin-top: 8px; font-size: 17px; }
       .app-summary { margin-top: 10px; }
@@ -452,9 +452,9 @@
         margin: calc(10px + env(safe-area-inset-top)) auto calc(8px + env(safe-area-inset-bottom));
       }
       .release-dialog.quick-bubble { width: calc(100% - 28px); margin: auto; }
-      .dialog-head { min-height: 140px; padding: 16px 20px 15px; }
-      .dialog-head::before { right: 20px; width: 164px; }
-      .dialog-head > div { max-width: calc(100% - 156px); }
+      .dialog-head { min-height: 122px; padding: 16px 20px 15px; }
+      .dialog-head::before { right: 24px; width: 132px; }
+      .dialog-head > div { max-width: calc(100% - 132px); }
       .dialog-head h2 { font-size: 26px; }
       .dialog-content { padding: 18px 20px calc(22px + env(safe-area-inset-bottom)); }
     }
@@ -468,8 +468,8 @@
     @media (max-width: 374px) {
       .build { flex-wrap: wrap; }
       .build-info { flex: 1 0 100%; }
-      .dialog-head::before { right: 20px; width: 130px; }
-      .dialog-head > div { max-width: calc(100% - 126px); }
+      .dialog-head::before { right: 24px; width: 110px; }
+      .dialog-head > div { max-width: calc(100% - 112px); }
     }
     @media (max-width: 350px) {
       .brand-word { display: none; }
@@ -512,7 +512,7 @@
     <h1 class="sr-only">Null’s Apps: Lineup and NullSign for iPhone and Apple TV</h1>
     <div class="apps">
       <article class="app" id="lineup" data-project-card aria-labelledby="lineup-name">
-        <div class="shot"><img src="assets/lineup-solid.webp" srcset="assets/lineup-solid-900.webp 900w, assets/lineup-solid.webp 1800w" sizes="(max-width: 720px) 70vw, 50vw" width="1800" height="1350" loading="eager" fetchpriority="high" alt=""></div>
+        <div class="shot"><img src="assets/lineup-solid.webp" srcset="assets/lineup-solid-900.webp 900w, assets/lineup-solid.webp 1800w" sizes="(max-width: 720px) 48vw, 35vw" width="1800" height="1350" loading="eager" fetchpriority="high" alt=""></div>
         <h2 class="app-name" id="lineup-name">Lineup</h2>
         <p class="app-kind">Live sports · iPhone &amp; Apple TV</p>
         <div class="app-body" id="lineup-details">
@@ -563,7 +563,7 @@
       </article>
 
       <article class="app" id="nullsign" data-project-card aria-labelledby="nullsign-name">
-        <div class="shot"><img src="assets/nullsign-solid.webp" srcset="assets/nullsign-solid-900.webp 900w, assets/nullsign-solid.webp 1800w" sizes="(max-width: 720px) 70vw, 50vw" width="1800" height="1350" loading="eager" alt=""></div>
+        <div class="shot"><img src="assets/nullsign-solid.webp" srcset="assets/nullsign-solid-900.webp 900w, assets/nullsign-solid.webp 1800w" sizes="(max-width: 720px) 48vw, 35vw" width="1800" height="1350" loading="eager" alt=""></div>
         <h2 class="app-name" id="nullsign-name">NullSign</h2>
         <p class="app-kind">iOS signing &amp; install</p>
         <div class="app-body" id="nullsign-details">
