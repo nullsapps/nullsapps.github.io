@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#bc0d27">
+  <meta name="theme-color" content="#a80a21">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -97,7 +97,8 @@
     main { display: flex; flex: 1 0 auto; flex-direction: column; }
 
     /* Two colour panels, each with a studio photo of its app's mark. The
-       photos are 3D renders of the marks themselves. Nothing moves. */
+       photos are 3D renders of the marks themselves, shot on paper of exactly
+       the panel's colour (--set), so no edge or fade shows. Nothing moves. */
     .site-top { position: absolute; inset: 0 0 auto; z-index: 30; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
     .site-top-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--top); padding: 0 var(--side); }
     .float-mark { display: inline-flex; align-items: center; gap: 9px; height: 40px; border-radius: 8px; color: #fff; font-size: 17px; font-weight: 650; letter-spacing: -0.015em; text-decoration: none; }
@@ -109,9 +110,9 @@
 
     .apps { display: grid; flex: 1 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .app { display: flex; flex-direction: column; min-width: 0; padding: 0 var(--side) 44px; background: var(--set); color: #fff; }
-    #lineup, #lineup-release, #lineup-features { --set: #a80a21; --shot: url("assets/lineup-studio-900.webp"); }
-    #nullsign, .release-dialog { --set: #0045a4; --shot: url("assets/nullsign-studio-900.webp"); }
-    .shot { flex: 0 0 auto; height: clamp(min(42.5vw, 360px), 54svh, min(42.5vw, 680px)); margin: 0 calc(var(--side) * -1); -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+    #lineup, #lineup-release, #lineup-features { --set: #a80a21; --shot: url("assets/lineup-photo-900.webp"); }
+    #nullsign, .release-dialog { --set: #0045a4; --shot: url("assets/nullsign-photo-900.webp"); }
+    .shot { flex: 0 0 auto; height: clamp(min(42.5vw, 360px), 54svh, min(42.5vw, 680px)); margin: 0 calc(var(--side) * -1); }
     .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; }
     .app-name { position: relative; margin: -14px 0 0; font-size: clamp(52px, 5.6vw, 92px); font-weight: 750; line-height: 1; letter-spacing: -0.05em; }
     .app-kind { margin: 10px 0 0; font-size: 18px; font-weight: 550; line-height: 1.35; letter-spacing: -0.01em; }
@@ -234,8 +235,9 @@
       display: flex;
       flex: 0 0 auto;
       position: relative;
+      overflow: hidden;
       align-items: flex-end;
-      min-height: 148px;
+      min-height: 172px;
       padding: 20px 24px 18px;
       border-bottom: 1px solid var(--line);
     }
@@ -243,15 +245,13 @@
       content: "";
       position: absolute;
       top: 50%;
-      right: 40px;
-      width: 236px;
+      right: 24px;
+      width: 262px;
       aspect-ratio: 4 / 3;
       background: var(--shot) center / cover;
-      -webkit-mask-image: radial-gradient(closest-side, #000 66%, transparent);
-      mask-image: radial-gradient(closest-side, #000 66%, transparent);
       transform: translateY(-50%);
     }
-    .dialog-head > div { position: relative; min-width: 0; max-width: calc(100% - 236px); }
+    .dialog-head > div { position: relative; min-width: 0; max-width: calc(100% - 238px); }
     .dialog-kicker { margin: 0 0 4px; color: var(--text-2); font-size: 13.5px; font-weight: 550; line-height: 1.35; }
     .dialog-head h2 { margin: 0; font-size: 30px; font-weight: 750; line-height: 1.05; letter-spacing: -0.04em; text-wrap: balance; }
     .dialog-head h2:focus { outline: none; }
@@ -451,9 +451,9 @@
         margin: calc(10px + env(safe-area-inset-top)) auto calc(8px + env(safe-area-inset-bottom));
       }
       .release-dialog.quick-bubble { width: calc(100% - 28px); margin: auto; }
-      .dialog-head { min-height: 124px; padding: 16px 20px 15px; }
-      .dialog-head::before { right: 30px; width: 184px; }
-      .dialog-head > div { max-width: calc(100% - 168px); }
+      .dialog-head { min-height: 140px; padding: 16px 20px 15px; }
+      .dialog-head::before { right: 14px; width: 212px; }
+      .dialog-head > div { max-width: calc(100% - 178px); }
       .dialog-head h2 { font-size: 26px; }
       .dialog-content { padding: 18px 20px calc(22px + env(safe-area-inset-bottom)); }
     }
@@ -467,7 +467,7 @@
     @media (max-width: 374px) {
       .build { flex-wrap: wrap; }
       .build-info { flex: 1 0 100%; }
-      .dialog-head::before { right: 24px; width: 140px; }
+      .dialog-head::before { right: 18px; width: 150px; }
       .dialog-head > div { max-width: calc(100% - 126px); }
     }
     @media (max-width: 350px) {
@@ -511,7 +511,7 @@
     <h1 class="sr-only">Null’s Apps: Lineup and NullSign for iPhone and Apple TV</h1>
     <div class="apps">
       <article class="app" id="lineup" data-project-card aria-labelledby="lineup-name">
-        <div class="shot"><img src="assets/lineup-studio.webp" srcset="assets/lineup-studio-900.webp 900w, assets/lineup-studio.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" fetchpriority="high" alt=""></div>
+        <div class="shot"><img src="assets/lineup-photo.webp" srcset="assets/lineup-photo-900.webp 900w, assets/lineup-photo.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" fetchpriority="high" alt=""></div>
         <h2 class="app-name" id="lineup-name">Lineup</h2>
         <p class="app-kind">Live sports · iPhone &amp; Apple TV</p>
         <div class="app-body" id="lineup-details">
@@ -562,7 +562,7 @@
       </article>
 
       <article class="app" id="nullsign" data-project-card aria-labelledby="nullsign-name">
-        <div class="shot"><img src="assets/nullsign-studio.webp" srcset="assets/nullsign-studio-900.webp 900w, assets/nullsign-studio.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" alt=""></div>
+        <div class="shot"><img src="assets/nullsign-photo.webp" srcset="assets/nullsign-photo-900.webp 900w, assets/nullsign-photo.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" alt=""></div>
         <h2 class="app-name" id="nullsign-name">NullSign</h2>
         <p class="app-kind">iOS signing &amp; install</p>
         <div class="app-body" id="nullsign-details">
