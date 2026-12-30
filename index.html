@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#a80a21">
+  <meta name="theme-color" content="#151518">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -98,7 +98,8 @@
 
     /* Two colour panels, each with a studio photo of its app's mark. The
        photos are 3D renders of the marks themselves, shot on paper of exactly
-       the panel's colour (--set), so no edge or fade shows. Nothing moves. */
+       the panel's colour (--set), so no edge or fade shows. Names and main
+       buttons take --ink, the accent from each app's icon. Nothing moves. */
     .site-top { position: absolute; inset: 0 0 auto; z-index: 30; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
     .site-top-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--top); padding: 0 var(--side); }
     .float-mark { display: inline-flex; align-items: center; gap: 9px; height: 40px; border-radius: 8px; color: #fff; font-size: 17px; font-weight: 650; letter-spacing: -0.015em; text-decoration: none; }
@@ -110,11 +111,12 @@
 
     .apps { display: grid; flex: 1 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .app { display: flex; flex-direction: column; min-width: 0; padding: 0 var(--side) 44px; background: var(--set); color: #fff; }
-    #lineup, #lineup-release, #lineup-features { --set: #a80a21; --shot: url("assets/lineup-photo-900.webp"); }
-    #nullsign, .release-dialog { --set: #0045a4; --shot: url("assets/nullsign-photo-900.webp"); }
+    #lineup, #lineup-release, #lineup-features { --set: #151518; --ink: #fd3142; --shot: url("assets/lineup-black-900.webp"); }
+    #nullsign, .release-dialog { --set: #0045a4; --ink: #29d0b0; --shot: url("assets/nullsign-mint-900.webp"); }
     .shot { flex: 0 0 auto; height: clamp(min(42.5vw, 360px), 54svh, min(42.5vw, 680px)); margin: 0 calc(var(--side) * -1); }
     .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; }
     .app-name { position: relative; margin: -14px 0 0; font-size: clamp(52px, 5.6vw, 92px); font-weight: 750; line-height: 1; letter-spacing: -0.05em; }
+    .app-name, .app-kind, .whats-new-tag, .dialog-head h2 { color: var(--ink); }
     .app-kind { margin: 10px 0 0; font-size: 18px; font-weight: 550; line-height: 1.35; letter-spacing: -0.01em; }
     .app-body { display: flex; flex-direction: column; }
     .app-summary { max-width: 34em; margin: 12px 0 0; color: rgba(255, 255, 255, 0.84); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
@@ -155,7 +157,7 @@
       inset: -7px -3px;
     }
     .app :is(.sign-direct, .ipa-copy, .notes-button) { background: rgba(255, 255, 255, 0.16); color: #fff; }
-    .app .download { background: #fff; color: var(--set); font-weight: 700; }
+    .app .download { background: var(--ink); color: var(--set); font-weight: 700; }
     .download svg, .sign-direct svg, .ipa-copy svg, .copy-repo svg { width: 14px; height: 14px; }
     .app .ipa-copy { width: var(--pill); padding: 0; }
     .icon-done { display: none; }
@@ -163,7 +165,7 @@
     .is-copied .icon-done { display: block; color: var(--text); }
 
     .whats-new { display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 14px 0 18px; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.24); background: transparent; color: rgba(255, 255, 255, 0.88); font-size: 14.5px; line-height: 1.45; text-align: left; }
-    .whats-new-tag { flex: 0 0 auto; color: #fff; font-weight: 700; }
+    .whats-new-tag { flex: 0 0 auto; font-weight: 700; }
     .whats-new-text { display: -webkit-box; flex: 1 1 auto; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
     .whats-new-arrow { flex: 0 0 auto; font-size: 18px; line-height: 1.15; transition: transform 0.2s cubic-bezier(.16, 1, .3, 1); }
     .app-actions { display: flex; flex-wrap: wrap; gap: 14px 6px; }
@@ -181,7 +183,7 @@
     .site-footer { padding: 6px var(--side) 30px; color: var(--text-3); font-size: 13.5px; }
 
     /* Dialogs: the same colour panels as the page, with the logo's photo beside
-       the title. Red for Lineup, blue for NullSign and the signing tools. */
+       the title. Black for Lineup, blue for NullSign and the signing tools. */
     .release-dialog {
       --text: #fff;
       --text-2: rgba(255, 255, 255, 0.87);
@@ -297,7 +299,7 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #fff;
+      background: var(--ink);
     }
     .release-list li + li { margin-top: 9px; }
     .notes-pending { margin: 14px 0 0; color: var(--text-2); font-size: 14.75px; line-height: 1.6; }
@@ -341,7 +343,7 @@
     .help-toggle::after { content: "+"; margin-left: auto; color: var(--text-3); font: 500 18px/1 var(--sans); }
     .install-trouble[open] > .help-toggle::after { content: "−"; }
     .install-trouble p { margin: 0 0 10px; color: var(--text-2); font-size: 14px; line-height: 1.6; }
-    .pwa-btn { height: 32px; padding: 0 14px; margin-bottom: 16px; background: #fff; color: var(--set); font-weight: 700; }
+    .pwa-btn { height: 32px; padding: 0 14px; margin-bottom: 16px; background: var(--ink); color: var(--set); font-weight: 700; }
     .pwa-btn svg { width: 14px; height: 14px; }
     .pwa-device:first-child { border-top: 0; }
     .pwa-device .install-steps { margin: 0 0 14px; }
@@ -382,8 +384,7 @@
       .nav-button:hover { background: rgba(255, 255, 255, 0.16); }
       .whats-new:hover { color: #fff; }
       .whats-new:hover .whats-new-arrow { transform: translateX(3px); }
-      .app .download:hover { background: rgba(255, 255, 255, 0.86); }
-      .pwa-btn:hover { background: rgba(255, 255, 255, 0.86); }
+      .app .download:hover, .pwa-btn:hover { background: color-mix(in srgb, var(--ink) 84%, #fff); }
     }
 
     /* Status toast */
@@ -511,7 +512,7 @@
     <h1 class="sr-only">Null’s Apps: Lineup and NullSign for iPhone and Apple TV</h1>
     <div class="apps">
       <article class="app" id="lineup" data-project-card aria-labelledby="lineup-name">
-        <div class="shot"><img src="assets/lineup-photo.webp" srcset="assets/lineup-photo-900.webp 900w, assets/lineup-photo.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" fetchpriority="high" alt=""></div>
+        <div class="shot"><img src="assets/lineup-black.webp" srcset="assets/lineup-black-900.webp 900w, assets/lineup-black.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" fetchpriority="high" alt=""></div>
         <h2 class="app-name" id="lineup-name">Lineup</h2>
         <p class="app-kind">Live sports · iPhone &amp; Apple TV</p>
         <div class="app-body" id="lineup-details">
@@ -562,7 +563,7 @@
       </article>
 
       <article class="app" id="nullsign" data-project-card aria-labelledby="nullsign-name">
-        <div class="shot"><img src="assets/nullsign-photo.webp" srcset="assets/nullsign-photo-900.webp 900w, assets/nullsign-photo.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" alt=""></div>
+        <div class="shot"><img src="assets/nullsign-mint.webp" srcset="assets/nullsign-mint-900.webp 900w, assets/nullsign-mint.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" alt=""></div>
         <h2 class="app-name" id="nullsign-name">NullSign</h2>
         <p class="app-kind">iOS signing &amp; install</p>
         <div class="app-body" id="nullsign-details">
