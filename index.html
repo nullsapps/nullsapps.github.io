@@ -111,10 +111,12 @@
 
     .apps { display: grid; flex: 1 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .app { display: flex; flex-direction: column; min-width: 0; padding: 0 var(--side) 44px; background: var(--set); color: #fff; }
-    #lineup, #lineup-release, #lineup-features { --set: #151518; --ink: #fd3142; --shot: url("assets/lineup-black-900.webp"); }
-    #nullsign, .release-dialog { --set: #0045a4; --ink: #29d0b0; --shot: url("assets/nullsign-mint-900.webp"); }
-    .shot { flex: 0 0 auto; height: clamp(min(42.5vw, 360px), 54svh, min(42.5vw, 680px)); margin: 0 calc(var(--side) * -1); }
-    .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; }
+    #lineup, #lineup-release, #lineup-features { --set: #151518; --ink: #fd3142; --shot: url("assets/lineup-solid-900.webp"); }
+    #nullsign, .release-dialog { --set: #0045a4; --ink: #29d0b0; --shot: url("assets/nullsign-solid-900.webp"); }
+    .shot { --tall: clamp(min(42.5vw, 360px), 54svh, min(42.5vw, 680px)); position: relative; flex: 0 0 auto; height: var(--tall); margin: 0 calc(var(--side) * -1); overflow-x: clip; }
+    /* Sized so the logo fits between the menu and the name. The photo may run
+       past the box, so the shadow is never cut off. */
+    .shot img { position: absolute; top: calc(50% + 20px); left: 50%; width: calc((var(--tall) - 84px) * 1.73); max-width: none; height: auto; transform: translate(-50%, -50%); pointer-events: none; }
     .app-name { position: relative; margin: -14px 0 0; font-size: clamp(52px, 5.6vw, 92px); font-weight: 750; line-height: 1; letter-spacing: -0.05em; }
     .app-name, .app-kind, .whats-new-tag, .dialog-head h2 { color: var(--ink); }
     .app-kind { margin: 10px 0 0; font-size: 18px; font-weight: 550; line-height: 1.35; letter-spacing: -0.01em; }
@@ -247,8 +249,8 @@
       content: "";
       position: absolute;
       top: 50%;
-      right: 24px;
-      width: 262px;
+      right: 32px;
+      width: 246px;
       aspect-ratio: 4 / 3;
       background: var(--shot) center / cover;
       transform: translateY(-50%);
@@ -425,9 +427,7 @@
 
       .apps { grid-template-columns: minmax(0, 1fr); }
       .app { padding-bottom: 32px; }
-      .shot { height: clamp(260px, 78vw, 440px); }
-      #nullsign .shot { height: clamp(240px, 72vw, 420px); }
-      .shot img { object-position: 50% 50%; }
+      .shot { --tall: clamp(260px, 77vw, 440px); }
       .app-name { margin-top: -18px; font-size: clamp(48px, 15vw, 72px); }
       .app-kind { margin-top: 8px; font-size: 17px; }
       .app-summary { margin-top: 10px; }
@@ -453,7 +453,7 @@
       }
       .release-dialog.quick-bubble { width: calc(100% - 28px); margin: auto; }
       .dialog-head { min-height: 140px; padding: 16px 20px 15px; }
-      .dialog-head::before { right: 14px; width: 212px; }
+      .dialog-head::before { right: 20px; width: 200px; }
       .dialog-head > div { max-width: calc(100% - 178px); }
       .dialog-head h2 { font-size: 26px; }
       .dialog-content { padding: 18px 20px calc(22px + env(safe-area-inset-bottom)); }
@@ -512,7 +512,7 @@
     <h1 class="sr-only">Null’s Apps: Lineup and NullSign for iPhone and Apple TV</h1>
     <div class="apps">
       <article class="app" id="lineup" data-project-card aria-labelledby="lineup-name">
-        <div class="shot"><img src="assets/lineup-black.webp" srcset="assets/lineup-black-900.webp 900w, assets/lineup-black.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" fetchpriority="high" alt=""></div>
+        <div class="shot"><img src="assets/lineup-solid.webp" srcset="assets/lineup-solid-900.webp 900w, assets/lineup-solid.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" fetchpriority="high" alt=""></div>
         <h2 class="app-name" id="lineup-name">Lineup</h2>
         <p class="app-kind">Live sports · iPhone &amp; Apple TV</p>
         <div class="app-body" id="lineup-details">
@@ -563,7 +563,7 @@
       </article>
 
       <article class="app" id="nullsign" data-project-card aria-labelledby="nullsign-name">
-        <div class="shot"><img src="assets/nullsign-mint.webp" srcset="assets/nullsign-mint-900.webp 900w, assets/nullsign-mint.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" alt=""></div>
+        <div class="shot"><img src="assets/nullsign-solid.webp" srcset="assets/nullsign-solid-900.webp 900w, assets/nullsign-solid.webp 1800w" sizes="(max-width: 720px) 100vw, 50vw" width="1800" height="1350" loading="eager" alt=""></div>
         <h2 class="app-name" id="nullsign-name">NullSign</h2>
         <p class="app-kind">iOS signing &amp; install</p>
         <div class="app-body" id="nullsign-details">
