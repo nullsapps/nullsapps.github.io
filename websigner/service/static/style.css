@@ -41,11 +41,11 @@ input::placeholder { color:var(--text-3); font-weight:400; }
 .file-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
 .button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 18px; border:0; border-radius:99px; color:var(--text); background:var(--fill); font:600 14.5px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; text-decoration:none; text-align:center; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-tap-highlight-color:transparent; transition:transform .12s cubic-bezier(.2,.8,.2,1),background .14s,border-color .14s,box-shadow .14s; }
-.button.is-ready { background:#fff; color:var(--set); font-weight:700; }
+.button.is-ready { background:#29d0b0; color:var(--set); font-weight:700; }
 .button[aria-busy=true]::before { content:""; flex:0 0 12px; width:12px; height:12px; border:2px solid rgba(244,244,245,.22); border-top-color:var(--text); border-radius:50%; animation:signer-busy .9s linear infinite; }
 @keyframes signer-busy { to { transform:rotate(360deg); } }
 .button.is-pressed, input[type=file].is-pressed::file-selector-button, .file-control:has(input.is-pressed) .file-choose, .signer-guide summary.is-pressed { transform:translateY(1px) scale(.98); background:var(--fill-hover); transition-duration:.04s; }
-.button.is-ready.is-pressed { background:#fff; color:var(--set); }
+.button.is-ready.is-pressed { background:#29d0b0; color:var(--set); }
 .button:disabled { opacity:.5; cursor:wait; }
 :focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .full { margin:12px 0 0; }
