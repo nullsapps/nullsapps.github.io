@@ -50,14 +50,15 @@
     #nullsign, .release-dialog { --ink: var(--mint); }
 
     * { box-sizing: border-box; min-width: 0; }
-    html { background: var(--page); -webkit-text-size-adjust: 100%; scroll-snap-type: y mandatory; }
+    html { background: var(--page); -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
     body {
       margin: 0;
       color: var(--text);
       font: 400 15.5px/1.5 var(--sans);
       font-synthesis: none;
       -webkit-font-smoothing: antialiased;
-      overflow-x: clip;
+      overflow: hidden;
+      overscroll-behavior: none;
     }
     ::selection { background: var(--ink); color: #000; }
     a { color: inherit; }
@@ -74,24 +75,28 @@
       white-space: nowrap;
     }
 
-    /* One screen that stays put while two screens of scrolling pass: the first
-       is Lineup, the second NullSign. field.js draws whatever is in between. */
-    .trip { position: relative; height: 200vh; height: 200lvh; }
-    .stop { position: absolute; inset: 0 0 auto; height: 50%; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
-    .stop + .stop { top: 50%; }
-    .view { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; touch-action: pan-y; }
+    /* One screen, like an app: nothing scrolls, and the two apps sit side by side */
+    .view { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; overflow: hidden; overflow: clip; }
     #field { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
     .stage {
       position: relative;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
+      overflow: clip;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pinch-zoom;
       height: 100vh;
       height: 100svh;
       padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(clamp(10px, 2.6svh, 30px) + env(safe-area-inset-bottom)) env(safe-area-inset-left);
     }
 
-    .site-top { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; height: 60px; padding: 0 var(--side); }
+    .stage.tight { overflow: hidden auto; overscroll-behavior: none; touch-action: pan-y pinch-zoom; }
+
+    .site-top { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; height: 60px; padding: 0 var(--side); }
     .site-nav { display: flex; gap: 20px; }
+    #pwa-banner { display: flex; }
 
     /* Commands */
     .cmd {
@@ -108,7 +113,7 @@
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
     }
-    .site-nav .cmd { transition: color 0.5s ease; }
+    .site-top .cmd { transition: color 0.5s ease; }
     .cmd::before { content: "["; opacity: 0.55; }
     .cmd::after { content: "]"; opacity: 0.55; }
     .cmd > i { position: absolute; inset: -12px -6px; }
@@ -145,14 +150,13 @@
     .build-actions { display: flex; flex: 0 0 auto; gap: 14px; }
     .app-actions { display: flex; justify-content: center; gap: 24px; padding-top: clamp(11px, 1.9svh, 18px); border-top: 1px solid rgba(255, 255, 255, 0.13); }
 
-    .source-section { position: relative; display: grid; gap: 14px; padding: clamp(48px, 9svh, 90px) var(--side) 0; background: var(--page); text-align: center; justify-items: center; }
-    .source-section h2 { font-size: clamp(27px, 3vw, 40px); font-weight: 680; line-height: 1.1; letter-spacing: -0.04em; text-wrap: balance; }
-    .source { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 100%; }
-    .source-url { overflow: hidden; color: var(--text-2); font: 400 14px/1.5 var(--mono); text-overflow: ellipsis; white-space: nowrap; }
-    .source-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 20px; margin-top: 6px; }
-    .source-hint { max-width: 34em; margin-top: 10px; color: var(--text-3); font-size: 14px; text-wrap: balance; }
+    #app-source { --ink: var(--red); }
+    [data-active="nullsign"] #app-source { --ink: var(--mint); }
+    .source { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 16px; padding: 13px 0; border: solid var(--line); border-width: 1px 0; }
+    .source-url { color: var(--text); font: 400 13.5px/1.55 var(--mono); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+    .source-quick { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+    .source-hint { margin-top: 20px; color: var(--text-3); font-size: 13px; line-height: 1.6; }
     .feed-status:not(:empty)::before { content: " "; }
-    .site-footer { padding: 26px var(--side) calc(30px + env(safe-area-inset-bottom)); color: var(--text-3); font-size: 13px; text-align: center; scroll-snap-align: end; }
 
     /* Windows */
     .release-dialog {
@@ -247,7 +251,6 @@
     .signer-frame { display: block; width: 100%; height: 640px; border: 0; background: transparent; }
     /* Lay out the lightweight form before the first tap, without exposing it. */
     #web-signer:not([open]) { display: block; visibility: hidden; pointer-events: none; position: fixed; inset: 0; margin: auto; }
-    html:has(.release-dialog[open]) { overflow: hidden; }
 
     .action-status {
       position: fixed;
@@ -275,7 +278,7 @@
     @media (max-width: 720px) {
       .site-top { height: 52px; }
       .site-nav { gap: 13px; }
-      .site-nav .cmd { font-size: 13.5px; }
+      .site-top .cmd { font-size: 13px; }
       .release-dialog {
         --dialog-height: calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         width: calc(100% - 16px);
@@ -292,7 +295,7 @@
       .cmd { font-size: 12.5px; }
       .build-meta { font-size: 12px; }
       .site-nav { gap: 7px; }
-      .site-nav .cmd { font-size: 11.5px; }
+      .site-top .cmd { font-size: 11.5px; }
     }
     /* A phone on its side: logo on the left, words on the right */
     @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
@@ -309,96 +312,79 @@
       *, *::before, *::after { transition-duration: 0.01ms !important; }
     }
     @media (display-mode: standalone) {
-      html, body { overscroll-behavior-y: none; }
       #pwa-banner { display: none; }
     }
   </style>
-  <noscript><style>.trip, .view, .stage { height: auto; } .panels { display: block; } html { scroll-snap-type: none; }</style></noscript>
+  <noscript><style>body { overflow: auto; } .view { position: static; } .view, .stage { height: auto; } .panels { display: block; }</style></noscript>
 </head>
 <body>
   <main>
     <h1 class="sr-only">Null’s Apps: Lineup and NullSign for iPhone and Apple TV</h1>
-    <div class="trip" id="trip">
-      <div class="stop"></div><div class="stop"></div>
-      <div class="view">
-        <canvas id="field" data-shapes="assets/field.png?v=1" aria-hidden="true"></canvas>
-        <div class="stage">
-          <header class="site-top">
-            <nav class="site-nav" aria-label="Tools">
-              <button class="cmd" type="button" data-open-dialog="web-signer" aria-haspopup="dialog" aria-controls="web-signer" aria-label="Web signer"><i></i>signer</button>
-              <button class="cmd" type="button" data-open-dialog="appletv-install" aria-haspopup="dialog" aria-controls="appletv-install" aria-label="Apple TV guide"><i></i>apple tv</button>
-              <span id="pwa-banner"><button class="cmd" id="pwa-open" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp" aria-label="Install the web app"><i></i>install</button></span>
-            </nav>
-          </header>
-          <div id="hole"></div>
-          <div class="names" role="group" aria-label="Choose an app">
-            <div class="names-row" id="names"><button type="button" data-go>Lineup</button><button type="button" data-go>NullSign</button></div>
-          </div>
-          <div class="panels">
-            <article class="app" id="lineup" data-app aria-label="Lineup">
-              <p class="app-summary">Live sports, live TV and your own library, on iPhone and Apple TV.</p>
-              <section class="build" data-bundle="com.nulldev85.NullSports.iOS" aria-label="Lineup iPhone build">
-                <div>
-                  <h3>iPhone<span class="fresh-badge" data-fresh-badge hidden>new</span></h3>
-                  <p class="build-meta"><span data-version-number>0.21.0</span> (<span data-build-number>1635</span>), <time data-release-time datetime="2027-01-01T08:33:13.000Z"></time></p>
-                </div>
-                <div class="build-actions">
-                  <a class="cmd download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-53110259881/Lineup-iPhone-0.21.0-1635.ipa" aria-label="Download the latest Lineup iPhone IPA"><i></i>ipa</a>
-                  <button class="cmd" type="button" data-sign-ipa data-sign-label="Lineup (iPhone)" aria-label="Sign Lineup iPhone in the web signer"><i></i>sign</button>
-                  <button class="cmd" type="button" data-copy-ipa aria-label="Copy the Lineup iPhone IPA link"><i></i><span class="ipa-copy-label">copy</span></button>
-                </div>
-              </section>
-              <section class="build" data-bundle="com.nulldev85.NullSports" aria-label="Lineup Apple TV build">
-                <div>
-                  <h3>Apple TV<span class="fresh-badge" data-fresh-badge hidden>new</span></h3>
-                  <p class="build-meta"><span data-version-number>0.21.0</span> (<span data-build-number>1353</span>), <time data-release-time datetime="2027-01-01T08:17:58.000Z"></time></p>
-                </div>
-                <div class="build-actions">
-                  <a class="cmd download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-tvos-53110259822-1/Lineup-tvOS-0.21.0-1353.ipa" aria-label="Download the latest Lineup Apple TV IPA"><i></i>ipa</a>
-                  <button class="cmd" type="button" data-copy-ipa aria-label="Copy the Lineup Apple TV IPA link"><i></i><span class="ipa-copy-label">copy</span></button>
-                </div>
-              </section>
-              <div class="app-actions">
-                <button class="cmd" type="button" data-open-dialog="lineup-release" aria-haspopup="dialog" aria-controls="lineup-release"><i></i>release notes</button>
-                <button class="cmd" type="button" data-open-dialog="lineup-features" aria-haspopup="dialog" aria-controls="lineup-features"><i></i>features</button>
+    <div class="view">
+      <canvas id="field" data-shapes="assets/field.png?v=1" aria-hidden="true"></canvas>
+      <div class="stage">
+        <header class="site-top">
+          <nav class="site-nav" aria-label="Tools">
+            <button class="cmd" type="button" data-open-dialog="web-signer" aria-haspopup="dialog" aria-controls="web-signer" aria-label="Web signer"><i></i>signer</button>
+            <button class="cmd" type="button" data-open-dialog="appletv-install" aria-haspopup="dialog" aria-controls="appletv-install" aria-label="Apple TV guide"><i></i>apple tv</button>
+            <span id="pwa-banner"><button class="cmd" id="pwa-open" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp" aria-label="Install the web app"><i></i>install</button></span>
+          </nav>
+          <button class="cmd" type="button" data-open-dialog="app-source" aria-haspopup="dialog" aria-controls="app-source" aria-label="Repo URL"><i></i>repo url</button>
+        </header>
+        <div id="hole"></div>
+        <div class="names" role="group" aria-label="Choose an app">
+          <div class="names-row" id="names"><button type="button" data-go>Lineup</button><button type="button" data-go>NullSign</button></div>
+        </div>
+        <div class="panels">
+          <article class="app" id="lineup" data-app aria-label="Lineup">
+            <p class="app-summary">Live sports, live TV and your own library, on iPhone and Apple TV.</p>
+            <section class="build" data-bundle="com.nulldev85.NullSports.iOS" aria-label="Lineup iPhone build">
+              <div>
+                <h3>iPhone<span class="fresh-badge" data-fresh-badge hidden>new</span></h3>
+                <p class="build-meta"><span data-version-number>0.21.0</span> (<span data-build-number>1635</span>), <time data-release-time datetime="2027-01-01T08:33:13.000Z"></time></p>
               </div>
-            </article>
-            <article class="app" id="nullsign" data-app aria-label="NullSign">
-              <p class="app-summary">Sign and install apps right on your iPhone, with your own certificate.</p>
-              <section class="build" data-bundle="com.elmat.NullSign" aria-label="NullSign build">
-                <div>
-                  <h3>iPhone<span class="fresh-badge" data-fresh-badge hidden>new</span></h3>
-                  <p class="build-meta"><span data-version-number>2.0.0</span> (<span data-build-number>102</span>), <time data-release-time datetime="2026-12-31T03:17:04.000Z"></time></p>
-                </div>
-                <div class="build-actions">
-                  <a class="cmd download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsign-source-52890387385/NullSign-2.0.0-102.ipa" aria-label="Download the latest NullSign IPA"><i></i>ipa</a>
-                  <button class="cmd" type="button" data-sign-ipa data-sign-label="NullSign (iOS)" aria-label="Sign NullSign in the web signer"><i></i>sign</button>
-                  <button class="cmd" type="button" data-copy-ipa aria-label="Copy the NullSign IPA link"><i></i><span class="ipa-copy-label">copy</span></button>
-                </div>
-              </section>
-              <div class="app-actions">
-                <button class="cmd" type="button" data-open-dialog="nullsign-release" aria-haspopup="dialog" aria-controls="nullsign-release"><i></i>release notes</button>
-                <button class="cmd" type="button" data-open-dialog="nullsign-features" aria-haspopup="dialog" aria-controls="nullsign-features"><i></i>features</button>
+              <div class="build-actions">
+                <a class="cmd download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-53110259881/Lineup-iPhone-0.21.0-1635.ipa" aria-label="Download the latest Lineup iPhone IPA"><i></i>ipa</a>
+                <button class="cmd" type="button" data-sign-ipa data-sign-label="Lineup (iPhone)" aria-label="Sign Lineup iPhone in the web signer"><i></i>sign</button>
+                <button class="cmd" type="button" data-copy-ipa aria-label="Copy the Lineup iPhone IPA link"><i></i><span class="ipa-copy-label">copy</span></button>
               </div>
-            </article>
-          </div>
+            </section>
+            <section class="build" data-bundle="com.nulldev85.NullSports" aria-label="Lineup Apple TV build">
+              <div>
+                <h3>Apple TV<span class="fresh-badge" data-fresh-badge hidden>new</span></h3>
+                <p class="build-meta"><span data-version-number>0.21.0</span> (<span data-build-number>1353</span>), <time data-release-time datetime="2027-01-01T08:17:58.000Z"></time></p>
+              </div>
+              <div class="build-actions">
+                <a class="cmd download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-tvos-53110259822-1/Lineup-tvOS-0.21.0-1353.ipa" aria-label="Download the latest Lineup Apple TV IPA"><i></i>ipa</a>
+                <button class="cmd" type="button" data-copy-ipa aria-label="Copy the Lineup Apple TV IPA link"><i></i><span class="ipa-copy-label">copy</span></button>
+              </div>
+            </section>
+            <div class="app-actions">
+              <button class="cmd" type="button" data-open-dialog="lineup-release" aria-haspopup="dialog" aria-controls="lineup-release"><i></i>release notes</button>
+              <button class="cmd" type="button" data-open-dialog="lineup-features" aria-haspopup="dialog" aria-controls="lineup-features"><i></i>features</button>
+            </div>
+          </article>
+          <article class="app" id="nullsign" data-app aria-label="NullSign">
+            <p class="app-summary">Sign and install apps right on your iPhone, with your own certificate.</p>
+            <section class="build" data-bundle="com.elmat.NullSign" aria-label="NullSign build">
+              <div>
+                <h3>iPhone<span class="fresh-badge" data-fresh-badge hidden>new</span></h3>
+                <p class="build-meta"><span data-version-number>2.0.0</span> (<span data-build-number>102</span>), <time data-release-time datetime="2026-12-31T03:17:04.000Z"></time></p>
+              </div>
+              <div class="build-actions">
+                <a class="cmd download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsign-source-52890387385/NullSign-2.0.0-102.ipa" aria-label="Download the latest NullSign IPA"><i></i>ipa</a>
+                <button class="cmd" type="button" data-sign-ipa data-sign-label="NullSign (iOS)" aria-label="Sign NullSign in the web signer"><i></i>sign</button>
+                <button class="cmd" type="button" data-copy-ipa aria-label="Copy the NullSign IPA link"><i></i><span class="ipa-copy-label">copy</span></button>
+              </div>
+            </section>
+            <div class="app-actions">
+              <button class="cmd" type="button" data-open-dialog="nullsign-release" aria-haspopup="dialog" aria-controls="nullsign-release"><i></i>release notes</button>
+              <button class="cmd" type="button" data-open-dialog="nullsign-features" aria-haspopup="dialog" aria-controls="nullsign-features"><i></i>features</button>
+            </div>
+          </article>
         </div>
       </div>
     </div>
-
-    <section class="source-section" aria-labelledby="source-title">
-      <h2 id="source-title">Get both from one link</h2>
-      <div class="source">
-        <code class="source-url" title="https://raw.githubusercontent.com/nulldev85/AppSource/main/apps.json">raw.githubusercontent.com/nulldev85/AppSource/main/apps.json</code>
-        <button class="cmd" id="repo-copy" type="button" aria-label="Copy the app source link"><i></i><span id="repo-copy-label">copy</span></button>
-      </div>
-      <div class="source-quick" role="group" aria-label="Add the source in one tap">
-        <a class="cmd" href="nullsign://source/https://raw.githubusercontent.com/nulldev85/AppSource/main/apps.json"><i></i>add to NullSign</a>
-        <a class="cmd" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json"><i></i>AltStore</a>
-        <a class="cmd" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json"><i></i>SideStore</a>
-      </div>
-      <p class="source-hint">Every IPA here is unsigned, so install it through a compatible signer.<span class="feed-status" data-feed-status></span></p>
-    </section>
 
     <dialog class="release-dialog quick-bubble" id="lineup-release" aria-labelledby="lineup-release-title">
       <div class="dialog-body">
@@ -505,6 +491,24 @@
       </div>
     </dialog>
 
+    <dialog class="release-dialog quick-bubble" id="app-source" aria-labelledby="app-source-title">
+      <div class="dialog-body">
+        <header class="dialog-head"><canvas data-mark="2" aria-hidden="true"></canvas><div><p class="dialog-kicker">Lineup and NullSign</p><h2 id="app-source-title" tabindex="-1" autofocus>Repo URL</h2></div><button class="dialog-close cmd" type="button" data-dialog-close aria-label="Close repo URL"><i></i>x</button></header>
+        <div class="dialog-content">
+          <p class="dialog-intro">Add this to your signer to get both apps and their updates.</p>
+          <div class="source">
+            <code class="source-url">https://raw.githubusercontent.com/<wbr>nulldev85/<wbr>AppSource/<wbr>main/<wbr>apps.json</code>
+            <button class="cmd" id="repo-copy" type="button" aria-label="Copy the repo URL"><i></i><span id="repo-copy-label">copy</span></button>
+          </div>
+          <div class="source-quick" role="group" aria-label="Add the repo in one tap">
+            <a class="cmd" href="nullsign://source/https://raw.githubusercontent.com/nulldev85/AppSource/main/apps.json"><i></i>add to NullSign</a>
+            <a class="cmd" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json"><i></i>AltStore</a>
+            <a class="cmd" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json"><i></i>SideStore</a>
+          </div>
+          <p class="source-hint">Every IPA here is unsigned, so install it through a compatible signer.<span class="feed-status" data-feed-status></span></p>
+        </div>
+      </div>
+    </dialog>
     <dialog class="release-dialog quick-bubble" id="install-webapp" aria-labelledby="install-webapp-title">
       <div class="dialog-body">
         <header class="dialog-head"><canvas data-mark="1" aria-hidden="true"></canvas><div><p class="dialog-kicker">Null’s Apps</p><h2 id="install-webapp-title" tabindex="-1" autofocus>Install</h2></div><button class="dialog-close cmd" type="button" data-dialog-close aria-label="Close install guide"><i></i>x</button></header>
@@ -545,13 +549,10 @@
     </dialog>
   </main>
 
-  <footer class="site-footer">
-    <span>© Null’s Apps</span>
-  </footer>
 
   <p class="action-status" id="action-status" role="status" aria-live="polite" aria-atomic="true"></p>
   <script src="release-notes.js?v=2"></script>
-  <script src="field.js?v=2"></script>
+  <script src="field.js?v=3"></script>
   <script>
     (() => {
       const controls = ".cmd, .help-toggle";
@@ -738,7 +739,7 @@
         window.clearTimeout(resetCopyLabel);
         const copied = await copyText(appSourceURL);
         repoLabel.textContent = copied ? "done" : "fail";
-        announceAction(copied ? "Source URL copied" : "Couldn’t copy. Try again.");
+        announceAction(copied ? "Repo URL copied" : "Couldn’t copy. Try again.");
         resetCopyLabel = window.setTimeout(() => {
           repoLabel.textContent = "copy";
         }, 1900);

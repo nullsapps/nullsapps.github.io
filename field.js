@@ -1,10 +1,10 @@
 /* The logos, drawn live from text characters. Pass one picks a character for
    every cell from the logo's outline and the moving surface; pass two prints
-   them. Touch and scrolling push waves through the surface. */
+   them. Touch pushes waves through the surface. */
 (() => {
   "use strict";
-  const canvas = document.getElementById("field"), trip = document.getElementById("trip");
-  if (!canvas || !trip) return;
+  const canvas = document.getElementById("field");
+  if (!canvas) return;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const view = canvas.parentElement;
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -12,19 +12,11 @@
   const GLYPHS = " .:*[]=^\"',_/\\-+";
 
   /* ---- Moving between the two apps ----
-     `want` is where the page or the finger is, from 0 (Lineup) to 1 (NullSign).
+     `want` is the app that was picked, or where the finger is, from 0 (Lineup) to 1 (NullSign).
      `pos` is what's drawn: it chases `want` without ever changing speed suddenly. */
   const apps = [...document.querySelectorAll("[data-app]")], names = [...document.querySelectorAll("[data-go]")], row = document.getElementById("names");
-  let want = 0, aim = 0, pos = 0, speed = 0, visible = true, shown = -1, gliding = false, drag = null, centre = [0, 0];
-  const stop = i => trip.offsetTop + i * (trip.offsetHeight - view.offsetHeight);
-  const readScroll = () => { const r = trip.getBoundingClientRect(); if (!drag?.on) want = clamp(-r.top / Math.max(1, r.height - view.offsetHeight)); visible = r.bottom > 0; };
-  const go = (i, quick) => {
-    quick ||= still.matches;
-    // From the app source the page really has to scroll. Between the apps the view never leaves the screen, so only the drawing moves
-    if (!quick && scrollY > stop(1) + 4) return scrollTo({ top: stop(i), behavior: "smooth" });
-    gliding = !quick; want = i; if (quick) { aim = pos = i; speed = 0; }
-    scrollTo({ top: stop(i), behavior: "instant" });
-  };
+  let want = 0, aim = 0, pos = 0, speed = 0, shown = -1, gliding = false, drag = null, centre = [0, 0];
+  const go = (i, quick) => { quick ||= still.matches; gliding = !quick; want = i; if (quick) { aim = pos = i; speed = 0; } };
   const advance = dt => {
     if (still.matches) { pos = aim = want; speed = 0; return; }
     const w = drag?.on ? 34 : gliding ? 7.6 : 15;
@@ -49,40 +41,42 @@
   };
   names.forEach((n, i) => n.addEventListener("click", () => go(i)));
   const fromHash = () => { const i = ["#lineup", "#nullsign"].indexOf(location.hash); if (i >= 0) go(i, true); };
-  // One turn of a mouse wheel, or one push on a trackpad, moves one stop: Lineup, NullSign, app source
-  let wheelAt = 0, movedAt = -1e4, size0 = 0, sum = 0;
-  addEventListener("wheel", e => {
-    if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaX) > Math.abs(e.deltaY) || document.querySelector("dialog[open]")) return;
-    e.preventDefault();
-    const now = performance.now(), d = e.deltaY * (e.deltaMode ? 30 : 1), fresh = now - wheelAt > 140 || Math.abs(d) > size0 * 1.6; wheelAt = now; size0 = Math.abs(d);
-    if (now - movedAt < (fresh ? 420 : 1100)) { sum = 0; return; }
-    sum = Math.sign(d) === Math.sign(sum) ? sum + d : d; if (Math.abs(sum) < 24) return;
-    const stops = [stop(0), stop(1), document.documentElement.scrollHeight - innerHeight];
-    const next = d > 0 ? stops.findIndex(s => s > scrollY + 8) : stops.findLastIndex(s => s < scrollY - 8); sum = 0;
-    if (next < 0) return;
-    movedAt = now; if (next < 2) go(next); else scrollTo({ top: stops[2], behavior: still.matches ? "instant" : "smooth" });
+  const covered = () => document.querySelector("dialog[open]");
+  addEventListener("keydown", e => { const i = ["ArrowLeft", "ArrowRight"].indexOf(e.key); if (i < 0 || e.altKey || e.ctrlKey || e.metaKey || covered()) return; e.preventDefault(); go(i); });
+  // Two fingers sideways on a trackpad
+  let wheelAt = -1e4, sum = 0;
+  view.addEventListener("wheel", e => {
+    if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY) || covered()) return;
+    e.preventDefault(); if (e.timeStamp - wheelAt > 160) sum = 0; wheelAt = e.timeStamp; sum += e.deltaX;
+    if (Math.abs(sum) > 30) go(+(sum > 0));
   }, { passive: false });
-  // A sideways swipe carries the logos along with the finger, and lets go at the speed it was moving
-  view.addEventListener("touchstart", e => { const t = e.touches[0]; if (drag?.on) return; drag = e.touches.length === 1 && scrollY < stop(1) + 4 ? { x: t.clientX, y: t.clientY, on: false } : null; }, { passive: true });
-  view.addEventListener("touchmove", e => {
+  // A sideways swipe, or a drag with the mouse, carries the logos along and lets go at the speed it was moving
+  const grab = (x, y) => { if (!drag?.on) drag = { x, y, on: false }; };
+  const pull = (x, y, at) => {
     if (!drag) return;
-    const t = e.touches[0], x = t.clientX, dx = x - drag.x, dy = t.clientY - drag.y;
+    const dx = x - drag.x, dy = y - drag.y;
     if (!drag.on) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
-      drag = { on: true, x, from: pos, was: pos, at: e.timeStamp, v: 0 }; finger = null; gliding = false; aim = pos;
+      drag = { on: true, x, from: pos, was: pos, at, v: 0 }; finger = null; gliding = false; aim = pos;
     }
-    const p = drag.from - (x - drag.x) / (view.clientWidth * .82), dt = (e.timeStamp - drag.at) / 1000;
+    const p = drag.from - (x - drag.x) / Math.min(620, view.clientWidth * .82), dt = (at - drag.at) / 1000;
     want = p < 0 ? p * .22 : p > 1 ? 1 + (p - 1) * .22 : p;
-    if (dt > 0) { drag.v += ((want - drag.was) / dt - drag.v) * (1 - Math.exp(-dt / .04)); drag.was = want; drag.at = e.timeStamp; }
-  }, { passive: true });
+    if (dt > 0) { drag.v += ((want - drag.was) / dt - drag.v) * (1 - Math.exp(-dt / .04)); drag.was = want; drag.at = at; }
+  };
   const letGo = e => { if (!drag?.on) { drag = null; return; } const v = e.timeStamp - drag.at > 90 ? 0 : drag.v, i = Math.abs(v) > .45 ? +(v > 0) : +(want > .5); drag = null; go(i); };
+  view.addEventListener("touchstart", e => { if (e.touches.length === 1) grab(e.touches[0].clientX, e.touches[0].clientY); else if (!drag?.on) drag = null; }, { passive: true });
+  view.addEventListener("touchmove", e => pull(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp), { passive: true });
   for (const k of ["touchend", "touchcancel"]) view.addEventListener(k, letGo, { passive: true });
-  addEventListener("scroll", readScroll, { passive: true });
+  view.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && e.button === 0 && !e.target.closest("a, button")) grab(e.clientX, e.clientY); });
+  addEventListener("pointermove", e => { if (e.pointerType === "mouse" && drag) { if (e.buttons & 1) pull(e.clientX, e.clientY, e.timeStamp); else letGo(e); } }, { passive: true });
+  addEventListener("pointerup", e => { if (e.pointerType === "mouse") letGo(e); });
   addEventListener("hashchange", fromHash);
   let finger = null;
-  readScroll(); aim = pos = want; measure(); showApp(pos); fromHash();
+  measure(); showApp(pos); fromHash();
   new ResizeObserver(measure).observe(row);
+  // Only a window too short to hold everything may scroll
+  const stage = view.querySelector(".stage"), fits = new ResizeObserver(() => stage.classList.toggle("tight", stage.scrollHeight > stage.clientHeight + 1)); fits.observe(stage); apps.forEach(a => fits.observe(a));
 
   /* ---- A still version for window titles, and for browsers without WebGL2 ---- */
   const LOOK = [["#fc3345"], ["#3f83ff", "#2fdcb5"]];
@@ -108,7 +102,11 @@
     x.globalAlpha = 1; x.drawImage(solid, 0, 0); x.drawImage(ink, 0, 0);
     x.globalAlpha = 1; x.globalCompositeOperation = "destination-in"; const fade = x.createLinearGradient(0, 0, el.width, 0); fade.addColorStop(0, "transparent"); fade.addColorStop(.3, "#000"); if (el.dataset.both) { fade.addColorStop(.7, "#000"); fade.addColorStop(1, "transparent"); } x.fillStyle = fade; x.fillRect(0, 0, el.width, el.height); x.globalCompositeOperation = "source-over";
   };
-  const marks = () => document.querySelectorAll("[data-mark]").forEach(el => still2D(el, +el.dataset.mark, 210, 138, 168, 3.4));
+  const marks = () => document.querySelectorAll("[data-mark]").forEach(el => {
+    if (el.dataset.mark !== "2") return still2D(el, +el.dataset.mark, 210, 138, 168, 3.4);
+    const two = [0, 1].map(i => { const c = document.createElement("canvas"); c.dataset.both = "1"; still2D(c, i, 130, 138, 146, 3.4); return c; }), d = two[0].width / 130;
+    el.width = 210 * d; el.height = two[0].height; el.style.width = "210px"; el.style.height = "138px"; const x = el.getContext("2d"); two.forEach((c, i) => x.drawImage(c, (i ? 84 : 0) * d, 0));
+  });
   let flat = null;
   const drawFlat = () => { if (!flat || !sheet) return; const r = hole.getBoundingClientRect(), h = Math.max(120, r.height), w = Math.min(r.width, h * 1.5); still2D(flat, shown, w, h, Math.max(122, 104 * w / h)); };
   const hole = document.getElementById("hole");
@@ -118,7 +116,7 @@
     canvas.hidden = true; flat = document.createElement("canvas"); flat.dataset.both = "1"; hole.append(flat);
     let was = -1, then = performance.now();
     const loop = now => { requestAnimationFrame(loop); advance(Math.min(.05, (now - then) / 1000)); then = now; showApp(pos); if (shown !== was) { was = shown; drawFlat(); } flat.style.opacity = smooth(.06, .9, Math.abs(clamp(pos) * 2 - 1)).toFixed(3); };
-    new ResizeObserver(() => { readScroll(); if (shown >= 0) drawFlat(); }).observe(hole); requestAnimationFrame(loop);
+    new ResizeObserver(() => { if (shown >= 0) drawFlat(); }).observe(hole); requestAnimationFrame(loop);
   };
 
   const HEAD = `#version 300 es
@@ -189,7 +187,7 @@ void main() {
   };
   const texture = (unit, filter) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); for (const k of ["MIN_FILTER", "MAG_FILTER"]) gl.texParameteri(gl.TEXTURE_2D, gl["TEXTURE_" + k], filter); for (const k of ["WRAP_S", "WRAP_T"]) gl.texParameteri(gl.TEXTURE_2D, gl["TEXTURE_" + k], gl.CLAMP_TO_EDGE); return t; };
 
-  let pick, print, tShape, tWave, pages, tType, turn = 0, cut = 1, W, H, cw, chh, gw, gh, cols, rows, gx, gy, hgt, vel, out, unit, mid, css = 1, ready = false, clock = 0, covered = 0, started = 0, last = 0, left = 0;
+  let pick, print, tShape, tWave, pages, tType, turn = 0, cut = 1, W, H, cw, chh, gw, gh, cols, rows, gx, gy, hgt, vel, out, unit, mid, css = 1, ready = false, clock = 0, hid = 0, started = 0, last = 0, left = 0;
   const build = image => {
     pick = program(PICK); print = program(PRINT);
     tShape = texture(0, gl.LINEAR); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, image);
@@ -241,9 +239,9 @@ void main() {
   const tick = now => {
     requestAnimationFrame(tick); if (!ready || document.hidden) { last = now; return; }
     advance(Math.min(.05, (now - last) / 1000)); showApp(pos);
-    // Nothing is drawn while the field is off screen or a window covers it
-    const gap = Math.min(.05, (now - last) / 1000); covered = document.querySelector("dialog[open]") ? covered + gap : 0;
-    if (visible && covered < .5) { clock += gap; draw(now, pos); }
+    // Nothing is drawn while a window covers the field
+    const gap = Math.min(.05, (now - last) / 1000); hid = covered() ? hid + gap : 0;
+    if (hid < .5) { clock += gap; draw(now, pos); }
     last = now;
   };
   const move = e => { if (drag?.on) return; const r = canvas.getBoundingClientRect(); finger = { x: (e.clientX - r.left) / r.width, y: 1 - (e.clientY - r.top) / r.height }; };
@@ -256,7 +254,7 @@ void main() {
   image.onload = () => {
     const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = c.height = image.width; x.drawImage(image, 0, 0); sheet = x.getImageData(0, 0, c.width, c.height); marks();
     if (!gl) return plain();
-    begin(); started = performance.now(); requestAnimationFrame(tick); }; image.onerror = () => { canvas.hidden = true; addEventListener("scroll", () => { pos = want; showApp(pos); }, { passive: true }); }; image.src = canvas.dataset.shapes;
-  new ResizeObserver(() => { if (ready) size(); readScroll(); }).observe(view); new ResizeObserver(() => { if (ready) size(); }).observe(hole); document.fonts?.ready.then(() => { if (ready) size(); });
+    begin(); started = performance.now(); requestAnimationFrame(tick); }; image.onerror = () => { canvas.hidden = true; const loop = () => { requestAnimationFrame(loop); pos = want; showApp(pos); }; loop(); }; image.src = canvas.dataset.shapes;
+  new ResizeObserver(() => { if (ready) size(); }).observe(view); new ResizeObserver(() => { if (ready) size(); }).observe(hole); document.fonts?.ready.then(() => { if (ready) size(); });
   canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); ready = false; }); canvas.addEventListener("webglcontextrestored", begin);
 })();
