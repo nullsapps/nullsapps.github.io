@@ -1,18 +1,15 @@
 /* Lightweight offline shell for the Null's Apps web app.
    Only caches same-origin shell assets; never intercepts GitHub IPA
    downloads, the live AppSource feed, or the Web Signer origin. */
-const CACHE = "nullsapps-shell-v24";
+const CACHE = "nullsapps-shell-v25";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./release-notes.js?v=2",
+  "./field.js?v=2",
+  "./assets/field.png?v=1",
   "./fonts/inter.woff2",
-  "./assets/apple-mark.svg?v=cream",
-  "./assets/lineup-solid.webp",
-  "./assets/lineup-solid-900.webp",
-  "./assets/nullsign-solid.webp",
-  "./assets/nullsign-solid-900.webp",
   "./assets/lineup-icon.png",
   "./assets/nullsign-icon.png",
   "./assets/favicon.png",

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#151518">
+  <meta name="theme-color" content="#08090a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -28,172 +28,134 @@
       font-display: swap;
     }
 
-    /* Colour belongs to the apps: red is Lineup, blue is NullSign, and
-       everything else stays neutral. */
+    /* Near-black and white, plus one colour from the app on screen:
+       red for Lineup, mint for NullSign. Commands are words in [brackets]. */
     :root {
       color-scheme: dark;
-      --page: #141518;
-      --night: #101114;
-      --panel: #1d1f23;
-      --raised: #272a2f;
-      --raised-hover: #31353b;
-      --glass: #08090a;
-      --line: #2f3238;
-      --line-strong: #434750;
-      --text: #eff1f3;
-      --text-2: #b1b5bd;
-      --text-3: #8d929b;
-      --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-      --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
-      --top: 68px;
-      --side: clamp(24px, 4.4vw, 84px);
-      --pill: 32px;
+      --page: #08090a;
+      --sheet: #0c0d0f;
+      --text: #f5f6f7;
+      --text-2: #b3b7be;
+      --text-3: #8b9098;
+      --line: #24262b;
+      --red: #ff4655;
+      --mint: #2fdcb5;
+      --ink: var(--red);
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace;
+      --side: clamp(20px, 3.4vw, 52px);
     }
+    [data-active="nullsign"] { --ink: var(--mint); }
+    #lineup, #lineup-release, #lineup-features { --ink: var(--red); }
+    #nullsign, .release-dialog { --ink: var(--mint); }
 
-    * { box-sizing: border-box; }
-
-    html {
-      min-height: 100%;
-      background: var(--night);
-      -webkit-text-size-adjust: 100%;
-      scroll-behavior: smooth;
-    }
-
+    * { box-sizing: border-box; min-width: 0; }
+    html { background: var(--page); -webkit-text-size-adjust: 100%; scroll-snap-type: y mandatory; }
     body {
       margin: 0;
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       color: var(--text);
-      font: 400 15.5px/1.6 var(--sans);
+      font: 400 15.5px/1.5 var(--sans);
       font-synthesis: none;
-      text-rendering: optimizeLegibility;
       -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
-
-    ::selection { background: rgba(255, 255, 255, 0.2); color: #fff; }
+    ::selection { background: var(--ink); color: #000; }
     a { color: inherit; }
-    button { font: inherit; color: inherit; }
-    svg { flex: 0 0 auto; }
-    img { -webkit-user-drag: none; user-select: none; }
+    button { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+    h1, h2, h3, p { margin: 0; }
     [hidden] { display: none !important; }
-
     .sr-only {
       position: absolute;
       width: 1px;
       height: 1px;
-      padding: 0;
       margin: -1px;
       overflow: hidden;
-      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
       white-space: nowrap;
-      border: 0;
     }
 
-    body { position: relative; }
-    main { display: flex; flex: 1 0 auto; flex-direction: column; }
+    /* One screen that stays put while two screens of scrolling pass: the first
+       is Lineup, the second NullSign. field.js draws whatever is in between. */
+    .trip { position: relative; height: 200vh; height: 200lvh; }
+    .stop { position: absolute; inset: 0 0 auto; height: 50%; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
+    .stop + .stop { top: 50%; }
+    .view { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; touch-action: pan-y; }
+    #field { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+    .stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100svh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(clamp(10px, 2.6svh, 30px) + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+    }
 
-    /* Two colour panels, each with a studio photo of its app's mark. The
-       photos are 3D renders of the marks themselves, shot on paper of exactly
-       the panel's colour (--set), so no edge or fade shows. Names and main
-       buttons take --ink, the accent from each app's icon. Nothing moves. */
-    .site-top { position: absolute; inset: 0 0 auto; z-index: 30; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
-    .site-top-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--top); padding: 0 var(--side); }
-    .float-mark { display: inline-flex; align-items: center; gap: 9px; height: 40px; border-radius: 8px; color: #fff; font-size: 17px; font-weight: 650; letter-spacing: -0.015em; text-decoration: none; }
-    .mark-logo { display: block; width: 17px; height: 17px; margin-top: -2px; }
-    .brand-word { white-space: nowrap; }
-    .site-nav-actions { display: flex; align-items: center; gap: 4px; margin-right: -12px; }
-    .nav-button { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 0; border-radius: 99px; background: transparent; color: #fff; font-size: 14.5px; font-weight: 500; white-space: nowrap; }
-    .nav-short { display: none; }
+    .site-top { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; height: 60px; padding: 0 var(--side); }
+    .site-nav { display: flex; gap: 20px; }
 
-    .apps { display: grid; flex: 1 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .app { display: flex; flex-direction: column; min-width: 0; padding: 0 var(--side) 44px; background: var(--set); color: #fff; }
-    #lineup, #lineup-release, #lineup-features { --set: #151518; --ink: #fd3142; --shot: url("assets/lineup-solid-900.webp"); }
-    #nullsign, .release-dialog { --set: #0045a4; --ink: #29d0b0; --shot: url("assets/nullsign-solid-900.webp"); }
-    .shot { --tall: clamp(min(25vw, 220px), 29svh, min(25vw, 360px)); position: relative; flex: 0 0 auto; height: var(--tall); margin: 0 calc(var(--side) * -1); overflow-x: clip; }
-    /* Sized so the logo fits between the menu and the name. The photo may run
-       past the box, so the shadow is never cut off. */
-    .shot img { position: absolute; top: calc(50% + 20px); left: 50%; width: calc((var(--tall) - 84px) * 1.73); max-width: none; height: auto; transform: translate(-50%, -50%); pointer-events: none; }
-    .app-name { position: relative; margin: -14px 0 0; font-size: clamp(52px, 5.6vw, 92px); font-weight: 750; line-height: 1; letter-spacing: -0.05em; }
-    .app-name, .app-kind, .whats-new-tag, .dialog-head h2 { color: var(--ink); }
-    .app-kind { margin: 10px 0 0; font-size: 18px; font-weight: 550; line-height: 1.35; letter-spacing: -0.01em; }
-    .app-body { display: flex; flex-direction: column; }
-    .app-summary { max-width: 34em; margin: 12px 0 0; color: rgba(255, 255, 255, 0.84); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
-
-    .builds { margin: 26px 0 0; }
-    .build { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid rgba(255, 255, 255, 0.24); }
-    .build-info { flex: 1 1 auto; min-width: 0; }
-    .build-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-    .build h3 { margin: 0; font-size: 16.5px; font-weight: 650; line-height: 1.4; letter-spacing: -0.01em; }
-    .build-number { color: rgba(255, 255, 255, 0.84); font-size: 14px; font-variant-numeric: tabular-nums; }
-    .build-meta { margin: 0; color: rgba(255, 255, 255, 0.76); font-size: 13.5px; line-height: 1.45; }
-    .fresh-badge { font-size: 13px; font-weight: 700; }
-    .build-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
-
-    /* Buttons: small pills, each only as wide as its own words */
-    .download, .sign-direct, .ipa-copy, .copy-repo, .source-chip, .notes-button, .pwa-btn {
+    /* Commands */
+    .cmd {
       position: relative;
       display: inline-flex;
       flex: 0 0 auto;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: var(--pill);
-      padding: 0 13px;
-      border: 0;
-      border-radius: 99px;
-      background: var(--raised);
-      color: var(--text);
-      font-size: 13.5px;
-      font-weight: 600;
+      color: var(--ink);
+      font: 500 14.5px/1.4 var(--mono);
       text-decoration: none;
       white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
-    /* Small to look at, still easy to tap */
-    :is(.download, .sign-direct, .ipa-copy, .copy-repo, .source-chip, .notes-button, .pwa-btn, .dialog-close)::after {
-      content: "";
-      position: absolute;
-      inset: -7px -3px;
+    .site-nav .cmd { transition: color 0.5s ease; }
+    .cmd::before { content: "["; opacity: 0.55; }
+    .cmd::after { content: "]"; opacity: 0.55; }
+    .cmd > i { position: absolute; inset: -12px -6px; }
+    .cmd:is(.is-pointer-pressed, .is-key-pressed) { color: #000; background: var(--ink); }
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 2px; }
+    @media (hover: hover) {
+      .cmd:hover { color: #000; background: var(--ink); }
+      .cmd:hover::before, .cmd:hover::after { opacity: 1; }
     }
-    .app :is(.sign-direct, .ipa-copy, .notes-button) { background: rgba(255, 255, 255, 0.16); color: #fff; }
-    .app .download { background: var(--ink); color: var(--set); font-weight: 700; }
-    .download svg, .sign-direct svg, .ipa-copy svg, .copy-repo svg { width: 14px; height: 14px; }
-    .app .ipa-copy { width: var(--pill); padding: 0; }
-    .icon-done { display: none; }
-    .is-copied .icon-copy { display: none; }
-    .is-copied .icon-done { display: block; color: var(--text); }
 
-    .whats-new { display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 14px 0 18px; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.24); background: transparent; color: rgba(255, 255, 255, 0.88); font-size: 14.5px; line-height: 1.45; text-align: left; }
-    .whats-new-tag { flex: 0 0 auto; font-weight: 700; }
-    .whats-new-text { display: -webkit-box; flex: 1 1 auto; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
-    .whats-new-arrow { flex: 0 0 auto; font-size: 18px; line-height: 1.15; transition: transform 0.2s cubic-bezier(.16, 1, .3, 1); }
-    .app-actions { display: flex; flex-wrap: wrap; gap: 14px 6px; }
+    #hole { position: relative; flex: 1 1 0; }
+    #hole canvas { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+    .names { position: relative; flex: 0 0 auto; height: clamp(50px, 8.4svh, 92px); font-size: clamp(38px, 6.4svh, 68px); }
+    .names-row { position: absolute; left: 50%; display: flex; align-items: baseline; gap: 0.72em; will-change: transform; }
+    .names button {
+      color: #fff;
+      font-weight: 680;
+      line-height: 1.1;
+      letter-spacing: -0.045em;
+      white-space: nowrap;
+      will-change: transform, opacity;
+      transform-origin: 50% 80%;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    /* App source, on the dark strip the panels stand on */
-    .source-section { padding: 30px var(--side) 0; }
-    .source-panel { display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; }
-    .source { display: flex; flex: 0 1 auto; align-items: center; gap: 14px; min-width: 0; }
-    .source-label { flex: 0 0 auto; font-size: 17px; font-weight: 650; letter-spacing: -0.015em; }
-    .source-url { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--text-2); font: 400 13.5px var(--mono); white-space: nowrap; text-overflow: ellipsis; }
-    .source-quick { display: flex; flex: 0 0 auto; gap: 14px 6px; }
-    .source-chip img { display: block; width: 16px; height: 16px; border-radius: 4px; }
-    .source-hint { margin: 18px 0 0; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+    .panels { display: grid; flex: 0 0 auto; width: min(540px, 100% - 40px); margin: 0 auto; }
+    .app { grid-area: 1 / 1; will-change: transform, opacity; }
+    .app-summary { max-width: 27em; margin: 0 auto clamp(10px, 2.2svh, 22px); color: #d6d9dd; font-size: 16px; line-height: 1.42; letter-spacing: -0.008em; text-align: center; text-wrap: balance; }
+    .build { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: clamp(7px, 1.2svh, 11px) 0; border-top: 1px solid rgba(255, 255, 255, 0.13); }
+    .build h3 { font-size: 15.5px; font-weight: 620; line-height: 1.35; letter-spacing: -0.01em; }
+    .fresh-badge { margin-left: 5px; color: var(--ink); font-size: 13px; font-weight: 600; }
+    .build-meta { color: var(--text-2); font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .build-actions { display: flex; flex: 0 0 auto; gap: 14px; }
+    .app-actions { display: flex; justify-content: center; gap: 24px; padding-top: clamp(11px, 1.9svh, 18px); border-top: 1px solid rgba(255, 255, 255, 0.13); }
+
+    .source-section { position: relative; display: grid; gap: 14px; padding: clamp(48px, 9svh, 90px) var(--side) 0; background: var(--page); text-align: center; justify-items: center; }
+    .source-section h2 { font-size: clamp(27px, 3vw, 40px); font-weight: 680; line-height: 1.1; letter-spacing: -0.04em; text-wrap: balance; }
+    .source { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 100%; }
+    .source-url { overflow: hidden; color: var(--text-2); font: 400 14px/1.5 var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+    .source-quick { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 20px; margin-top: 6px; }
+    .source-hint { max-width: 34em; margin-top: 10px; color: var(--text-3); font-size: 14px; text-wrap: balance; }
     .feed-status:not(:empty)::before { content: " "; }
-    .site-footer { padding: 6px var(--side) 30px; color: var(--text-3); font-size: 13.5px; }
+    .site-footer { padding: 26px var(--side) calc(30px + env(safe-area-inset-bottom)); color: var(--text-3); font-size: 13px; text-align: center; scroll-snap-align: end; }
 
-    /* Dialogs: the same colour panels as the page, with the logo's photo beside
-       the title. Black for Lineup, blue for NullSign and the signing tools. */
+    /* Windows */
     .release-dialog {
-      --text: #fff;
-      --text-2: rgba(255, 255, 255, 0.87);
-      --text-3: rgba(255, 255, 255, 0.78);
-      --line: rgba(255, 255, 255, 0.24);
-      --line-strong: rgba(255, 255, 255, 0.34);
-      --raised: rgba(255, 255, 255, 0.16);
-      --raised-hover: rgba(255, 255, 255, 0.27);
       --dialog-height: min(820px, calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
       width: min(560px, 100% - 32px);
       max-width: none;
@@ -201,195 +163,92 @@
       margin: auto;
       padding: 0;
       overflow: hidden;
-      border: 0;
-      border-radius: 20px;
+      border: 1px solid #2b2d33;
+      border-radius: 14px;
       color: var(--text);
-      background: var(--set);
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      background: var(--sheet);
     }
     .release-dialog.quick-bubble {
-      --dialog-height: min(600px, calc(80dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+      --dialog-height: min(640px, calc(84dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
       width: min(480px, 100% - 32px);
     }
-    .release-dialog::backdrop { background: rgba(6, 7, 8, 0.72); }
-    /* Dialogs ease in and out, and the page dims along with them */
-    .release-dialog:not(#web-signer), .release-dialog:not(#web-signer)::backdrop {
+    .release-dialog::backdrop { background: rgba(4, 5, 6, 0.8); }
+    .release-dialog, .release-dialog::backdrop {
       opacity: 0;
-      transition: opacity 0.17s ease, transform 0.17s ease, overlay 0.17s allow-discrete, display 0.17s allow-discrete;
+      transition: opacity 0.24s ease, transform 0.24s ease, visibility 0.24s, overlay 0.24s allow-discrete, display 0.24s allow-discrete;
     }
-    .release-dialog:not(#web-signer) { transform: translateY(6px) scale(0.985); }
-    .release-dialog:not(#web-signer):not([open]) { pointer-events: none; }
-    .release-dialog:not(#web-signer)[open], .release-dialog:not(#web-signer)[open]::backdrop {
-      opacity: 1;
-      transform: none;
-      transition-duration: 0.3s;
-      transition-timing-function: cubic-bezier(.16, 1, .3, 1);
-    }
+    .release-dialog { transform: translateY(10px) scale(0.985); }
+    .release-dialog:not([open]) { pointer-events: none; }
+    .release-dialog[open], .release-dialog[open]::backdrop { opacity: 1; transition-duration: 0.42s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .release-dialog[open] { transform: none; }
     @starting-style {
-      .release-dialog:not(#web-signer)[open], .release-dialog:not(#web-signer)[open]::backdrop { opacity: 0; }
-      .release-dialog:not(#web-signer)[open] { transform: translateY(12px) scale(0.985); }
+      .release-dialog[open], .release-dialog[open]::backdrop { opacity: 0; }
+      .release-dialog[open] { transform: translateY(18px) scale(0.975); }
     }
-    .dialog-body {
-      display: flex;
-      flex-direction: column;
-      max-height: var(--dialog-height);
-      overflow: hidden;
-    }
-    .dialog-head {
-      display: flex;
-      flex: 0 0 auto;
-      position: relative;
-      overflow: hidden;
-      align-items: flex-end;
-      min-height: 148px;
-      padding: 20px 24px 18px;
-      border-bottom: 1px solid var(--line);
-    }
-    .dialog-head::before {
-      content: "";
-      position: absolute;
-      top: 50%;
-      right: 44px;
-      width: 160px;
-      aspect-ratio: 4 / 3;
-      background: var(--shot) center / cover;
-      transform: translateY(-50%);
-    }
-    .dialog-head > div { position: relative; min-width: 0; max-width: calc(100% - 180px); }
-    .dialog-kicker { margin: 0 0 4px; color: var(--text-2); font-size: 13.5px; font-weight: 550; line-height: 1.35; }
-    .dialog-head h2 { margin: 0; font-size: 30px; font-weight: 750; line-height: 1.05; letter-spacing: -0.04em; text-wrap: balance; }
+    .dialog-body { display: flex; flex-direction: column; max-height: var(--dialog-height); overflow: hidden; }
+    .dialog-head { position: relative; display: flex; flex: 0 0 auto; align-items: flex-end; min-height: 138px; padding: 18px 22px; overflow: hidden; border-bottom: 1px solid var(--line); }
+    .dialog-head canvas { position: absolute; top: 0; right: 0; }
+    .dialog-head > div { position: relative; max-width: calc(100% - 150px); }
+    .dialog-kicker { margin: 0 0 3px; color: var(--text-2); font-size: 13.5px; line-height: 1.35; }
+    .dialog-head h2 { font-size: 28px; font-weight: 680; line-height: 1.06; letter-spacing: -0.04em; text-wrap: balance; }
     .dialog-head h2:focus { outline: none; }
-    .dialog-close {
-      position: absolute;
-      top: 16px;
-      right: 16px;
-      display: grid;
-      width: 30px;
-      height: 30px;
-      flex: 0 0 auto;
-      place-items: center;
-      border: 0;
-      border-radius: 99px;
-      color: var(--text-2);
-      background: var(--raised);
-    }
-    .dialog-close svg { width: 13px; height: 13px; }
+    .dialog-close { position: absolute; top: 14px; right: 18px; background: var(--sheet); }
     .dialog-content {
       min-height: 0;
       overflow: auto;
-      padding: 20px 24px 26px;
+      padding: 20px 22px 26px;
       overscroll-behavior: none contain;
       scrollbar-width: thin;
-      scrollbar-color: var(--line-strong) transparent;
+      scrollbar-color: #3a3d44 transparent;
     }
-    .dialog-intro { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.6; }
+    .dialog-content strong { color: var(--text); font-weight: 620; }
+    .dialog-content a { color: var(--ink); text-underline-offset: 3px; }
+    .dialog-intro { color: var(--text-2); font-size: 14.5px; line-height: 1.6; }
 
-    /* Release notes */
     .release-build { margin-top: 20px; }
     .release-build-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-    .release-build-head h3 { margin: 0; font-size: 15.5px; font-weight: 600; }
+    .release-build-head h3, .feature h3 { font-size: 15.5px; font-weight: 620; letter-spacing: -0.01em; }
     .release-build-version { color: var(--text-2); font-size: 13.5px; font-variant-numeric: tabular-nums; }
-    .release-build-info { margin: 2px 0 0; color: var(--text-3); font-size: 13px; line-height: 1.5; }
-    .release-header { margin: 14px 0 0; font-size: 15.5px; font-weight: 600; line-height: 1.5; }
+    .release-build-info { margin-top: 2px; color: var(--text-3); font-size: 13px; }
+    .release-header { margin-top: 14px; font-size: 15.5px; font-weight: 620; }
     .release-list { margin: 12px 0 0; padding: 0; list-style: none; }
-    .release-list li { position: relative; padding-left: 18px; color: var(--text); font-size: 14.75px; line-height: 1.58; }
-    .release-list li::before {
-      content: "";
-      position: absolute;
-      top: 0.58em;
-      left: 1px;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--ink);
-    }
+    .release-list li { position: relative; padding-left: 22px; font-size: 14.75px; line-height: 1.58; }
+    .release-list li::before { content: "*"; position: absolute; left: 1px; color: var(--ink); font: 600 16px/1.6 var(--mono); }
     .release-list li + li { margin-top: 9px; }
-    .notes-pending { margin: 14px 0 0; color: var(--text-2); font-size: 14.75px; line-height: 1.6; }
+    .notes-pending { margin-top: 14px; color: var(--text-2); font-size: 14.75px; line-height: 1.6; }
 
-    /* Features */
     .feature + .feature { margin-top: 20px; }
-    .feature h3 { margin: 0 0 4px; font-size: 15.5px; font-weight: 600; }
-    .feature p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.6; }
+    .feature p { margin-top: 4px; color: var(--text-2); font-size: 14.5px; line-height: 1.6; }
 
-    /* Guides */
-    .install-needs {
-      margin: 0;
-      padding: 13px 15px;
-      border-radius: 12px;
-      background: rgba(0, 0, 0, 0.18);
-      color: var(--text-2);
-      font-size: 14px;
-      line-height: 1.6;
-    }
-    .install-needs strong { color: var(--text); font-weight: 600; }
-    .install-steps { padding-left: 22px; margin: 18px 0; }
-    .install-steps li { padding-left: 4px; margin: 0 0 14px; color: var(--text-2); font-size: 14.5px; line-height: 1.6; }
-    .install-steps li::marker { color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .install-steps strong { display: block; margin-bottom: 1px; color: var(--text); font-weight: 600; }
-    .install-steps p strong { display: inline; margin: 0; }
-    .install-steps p { margin: 0; }
-    .guide-note { margin: 16px 0 0; color: var(--text-3); font-size: 13px; line-height: 1.6; }
-    .guide-note a, .install-needs a, .install-trouble a { color: var(--text); text-underline-offset: 3px; }
+    .install-needs { padding-bottom: 18px; border-bottom: 1px solid var(--line); color: var(--text-2); font-size: 14px; line-height: 1.6; }
+    .install-steps { margin: 18px 0; padding: 0; list-style: none; counter-reset: step; }
+    .install-steps li { position: relative; margin: 0 0 14px; padding-left: 40px; color: var(--text-2); font-size: 14.5px; line-height: 1.6; counter-increment: step; }
+    .install-steps li::before { content: "[" counter(step) "]"; position: absolute; left: 0; color: var(--ink); font: 500 14px/1.66 var(--mono); }
+    .install-steps li > strong { display: block; }
+    .guide-note { margin-top: 16px; color: var(--text-3); font-size: 13px; line-height: 1.6; }
     .install-trouble { border-top: 1px solid var(--line); }
-    .help-toggle {
-      display: flex;
-      align-items: center;
-      min-height: 46px;
-      gap: 10px;
-      list-style: none;
-      color: var(--text);
-      font-size: 14.5px;
-      font-weight: 550;
-    }
+    .help-toggle { display: flex; align-items: center; min-height: 48px; list-style: none; font-size: 14.5px; font-weight: 560; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     .help-toggle::-webkit-details-marker { display: none; }
-    .help-toggle::after { content: "+"; margin-left: auto; color: var(--text-3); font: 500 18px/1 var(--sans); }
-    .install-trouble[open] > .help-toggle::after { content: "−"; }
+    .help-toggle::after { content: "[+]"; margin-left: auto; color: var(--ink); font: 500 14px/1 var(--mono); }
+    .install-trouble[open] > .help-toggle::after { content: "[-]"; }
     .install-trouble p { margin: 0 0 10px; color: var(--text-2); font-size: 14px; line-height: 1.6; }
-    .pwa-btn { height: 32px; padding: 0 14px; margin-bottom: 16px; background: var(--ink); color: var(--set); font-weight: 700; }
-    .pwa-btn svg { width: 14px; height: 14px; }
     .pwa-device:first-child { border-top: 0; }
     .pwa-device .install-steps { margin: 0 0 14px; }
+    .pwa-device .install-steps p { margin: 0; }
     .pwa-device .install-steps li { margin-bottom: 8px; }
     #install-webapp .dialog-content { padding-top: 10px; padding-bottom: 12px; }
-    #pwa-install { margin-top: 8px; }
+    #pwa-install { margin: 10px 0 16px; }
 
-    /* Web signer: one height for both its tabs, so the frame's edge doesn't
-       jump when the signer reports a new height. */
-    #web-signer[open] { height: var(--dialog-height); }
+    /* One height for both of the signer's tabs, so the frame's edge doesn't
+       jump when it reports a new height. */
+    #web-signer { height: var(--dialog-height); }
     #web-signer .dialog-body { height: 100%; max-height: none; }
     #web-signer .dialog-content { flex: 1 1 auto; scrollbar-gutter: stable; }
     .signer-frame { display: block; width: 100%; height: 640px; border: 0; background: transparent; }
     /* Lay out the lightweight form before the first tap, without exposing it. */
     #web-signer:not([open]) { display: block; visibility: hidden; pointer-events: none; position: fixed; inset: 0; margin: auto; }
+    html:has(.release-dialog[open]) { overflow: hidden; }
 
-    body:has(.release-dialog[open]) { overflow: hidden; }
-
-    /* Press, hover and focus */
-    :is(.download, .sign-direct, .ipa-copy, .notes-button, .nav-button, .whats-new, .copy-repo, .source-chip, .dialog-close, .float-mark, .help-toggle, .pwa-btn) {
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      cursor: pointer;
-      transition: transform 0.12s cubic-bezier(.2, .8, .2, 1), background-color 0.14s ease, color 0.14s ease, filter 0.14s ease;
-    }
-    :is(.download, .sign-direct, .ipa-copy, .notes-button, .nav-button, .copy-repo, .source-chip, .dialog-close, .float-mark, .pwa-btn):is(.is-pointer-pressed, .is-key-pressed) {
-      transform: scale(0.97);
-      transition-duration: 0.04s;
-    }
-    :is(.download, .sign-direct, .ipa-copy, .notes-button, .nav-button, .whats-new, .copy-repo, .source-chip, .dialog-close, .float-mark, .help-toggle, .pwa-btn):focus-visible {
-      outline: 2px solid var(--text);
-      outline-offset: 2px;
-    }
-    @media (hover: hover) {
-      :is(.copy-repo, .source-chip, .dialog-close):hover { background: var(--raised-hover); }
-      .app :is(.sign-direct, .ipa-copy, .notes-button):hover { background: rgba(255, 255, 255, 0.27); }
-      .nav-button:hover { background: rgba(255, 255, 255, 0.16); }
-      .whats-new:hover { color: #fff; }
-      .whats-new:hover .whats-new-arrow { transform: translateX(3px); }
-      .app .download:hover, .pwa-btn:hover { background: color-mix(in srgb, var(--ink) 84%, #fff); }
-    }
-
-    /* Status toast */
     .action-status {
       position: fixed;
       left: 50%;
@@ -398,241 +257,163 @@
       width: max-content;
       max-width: calc(100% - 32px);
       margin: 0;
-      padding: 9px 15px;
-      border-radius: 8px;
-      color: var(--page);
-      background: var(--text);
+      padding: 7px 12px;
+      border-radius: 6px;
+      color: #08090a;
+      background: #f5f6f7;
       font-size: 13.5px;
-      font-weight: 550;
+      font-weight: 560;
       text-align: center;
       pointer-events: none;
       opacity: 0;
-      transform: translate(-50%, 8px);
-      transition: opacity 0.16s ease, transform 0.16s ease;
+      transform: translateX(-50%);
+      transition: opacity 0.16s ease;
     }
-    .action-status.is-visible { opacity: 1; transform: translate(-50%, 0); }
+    .action-status.is-visible { opacity: 1; }
 
-    @media (max-width: 1100px) {
-      .build { flex-wrap: wrap; gap: 10px 14px; }
-      .build-info { flex: 1 1 100%; }
-      .source-panel { flex-direction: column; align-items: flex-start; }
-      .source { max-width: 100%; }
-    }
+    @media (min-width: 721px) { .app-summary { max-width: none; } }
     @media (max-width: 720px) {
-      :root { --side: 20px; --top: 54px; --pill: 32px; }
-      .site-nav-actions { gap: 0; margin-right: -10px; }
-      .nav-button { height: 40px; padding: 0 10px; }
-      .nav-long { display: none; }
-      .nav-short { display: inline; }
-
-      .apps { grid-template-columns: minmax(0, 1fr); }
-      .app { padding-bottom: 32px; }
-      .shot { --tall: clamp(170px, 48vw, 280px); }
-      .app-name { margin-top: -18px; font-size: clamp(48px, 15vw, 72px); }
-      .app-kind { margin-top: 8px; font-size: 17px; }
-      .app-summary { margin-top: 10px; }
-      .summary-more { display: none; }
-      .builds { margin-top: 20px; }
-      .build { flex-wrap: nowrap; gap: 10px; }
-      .build-info { flex: 1 1 auto; }
-      .build-top { display: block; }
-      .build-number { display: block; line-height: 1.4; }
-
-      .source-section { padding-top: 28px; }
-      .source-panel { align-items: stretch; gap: 14px; }
-      /* The address sits in its own field, with Copy right beside it */
-      .source { flex-wrap: wrap; gap: 12px 6px; }
-      .source-label { flex: 1 0 100%; }
-      .source-url { flex: 1 1 0; padding: 0 13px; border-radius: 99px; background: #000; font-size: 12.5px; line-height: var(--pill); }
-      .source-quick { flex-wrap: wrap; }
-      .source-hint { text-wrap: pretty; }
+      .site-top { height: 52px; }
+      .site-nav { gap: 13px; }
+      .site-nav .cmd { font-size: 13.5px; }
       .release-dialog {
         --dialog-height: calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
         width: calc(100% - 16px);
         margin: calc(10px + env(safe-area-inset-top)) auto calc(8px + env(safe-area-inset-bottom));
       }
       .release-dialog.quick-bubble { width: calc(100% - 28px); margin: auto; }
-      .dialog-head { min-height: 122px; padding: 16px 20px 15px; }
-      .dialog-head::before { right: 24px; width: 132px; }
+      .dialog-head { min-height: 122px; padding: 16px 18px; }
       .dialog-head > div { max-width: calc(100% - 132px); }
-      .dialog-head h2 { font-size: 26px; }
-      .dialog-content { padding: 18px 20px calc(22px + env(safe-area-inset-bottom)); }
-    }
-    /* A phone on its side has no height to spare for the photo */
-    @media (max-height: 500px) {
-      .dialog-head { min-height: 0; padding-block: 12px; }
-      .dialog-head::before { display: none; }
-      .dialog-head > div { max-width: calc(100% - 48px); }
-      .dialog-close { top: 12px; }
+      .dialog-head h2 { font-size: 25px; }
+      .dialog-content { padding: 18px 18px calc(22px + env(safe-area-inset-bottom)); }
     }
     @media (max-width: 374px) {
-      .build { flex-wrap: wrap; }
-      .build-info { flex: 1 0 100%; }
-      .dialog-head::before { right: 24px; width: 110px; }
-      .dialog-head > div { max-width: calc(100% - 112px); }
+      .build-actions { gap: 7px; }
+      .cmd { font-size: 12.5px; }
+      .build-meta { font-size: 12px; }
+      .site-nav { gap: 7px; }
+      .site-nav .cmd { font-size: 11.5px; }
     }
-    @media (max-width: 350px) {
-      .brand-word { display: none; }
+    /* A phone on its side: logo on the left, words on the right */
+    @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
+      .stage { display: grid; grid-template: 48px auto minmax(0, 1fr) / 1fr min(50%, 440px); }
+      .site-top { grid-area: 1 / 1 / 2 / 3; height: 48px; }
+      #hole { grid-area: 2 / 1 / 4 / 2; }
+      .names { grid-area: 2 / 2; height: 42px; margin-right: 20px; font-size: 32px; }
+      .panels { grid-area: 3 / 2; width: auto; margin: 0 20px 0 0; align-self: start; }
+      .dialog-head { min-height: 0; padding-block: 12px; }
+      .dialog-head canvas { display: none; }
+      .dialog-head > div { max-width: calc(100% - 48px); }
     }
-
     @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
     }
     @media (display-mode: standalone) {
       html, body { overscroll-behavior-y: none; }
       #pwa-banner { display: none; }
     }
-    @media print {
-      .site-top { display: none; }
-    }
-
   </style>
+  <noscript><style>.trip, .view, .stage { height: auto; } .panels { display: block; } html { scroll-snap-type: none; }</style></noscript>
 </head>
 <body>
-  <header class="site-top">
-    <div class="site-top-inner">
-      <a class="float-mark" href="#top" aria-label="Back to top">
-        <img class="mark-logo" src="assets/apple-mark.svg?v=cream" width="24" height="24" alt="">
-        <span class="brand-word">Null’s Apps</span>
-      </a>
-      <nav class="site-nav-actions" aria-label="Tools">
-        <button class="nav-button" type="button" data-open-dialog="web-signer" aria-haspopup="dialog" aria-controls="web-signer"><span class="nav-long">Web signer</span><span class="nav-short">Signer</span></button>
-        <button class="nav-button" type="button" data-open-dialog="appletv-install" aria-haspopup="dialog" aria-controls="appletv-install"><span class="nav-long">Apple TV guide</span><span class="nav-short">Guide</span></button>
-        <span id="pwa-banner"><button class="nav-button" id="pwa-open" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp" aria-label="Install the web app">Install</button></span>
-      </nav>
-    </div>
-  </header>
-
   <main>
     <h1 class="sr-only">Null’s Apps: Lineup and NullSign for iPhone and Apple TV</h1>
-    <div class="apps">
-      <article class="app" id="lineup" data-project-card aria-labelledby="lineup-name">
-        <div class="shot"><img src="assets/lineup-solid.webp" srcset="assets/lineup-solid-900.webp 900w, assets/lineup-solid.webp 1800w" sizes="(max-width: 720px) 48vw, 35vw" width="1800" height="1350" loading="eager" fetchpriority="high" alt=""></div>
-        <h2 class="app-name" id="lineup-name">Lineup</h2>
-        <p class="app-kind">Live sports · iPhone &amp; Apple TV</p>
-        <div class="app-body" id="lineup-details">
-          <p class="app-summary">Lineup puts live sports, live TV and your own media library in one app on iPhone and Apple TV.<span class="summary-more"> Connect your IPTV provider and media servers, follow the teams you care about, and watch everything from one place.</span></p>
-          <div class="builds">
-            <section class="build" data-bundle="com.nulldev85.NullSports.iOS" aria-labelledby="iphone-build-title">
-              <div class="build-info">
-                <div class="build-top">
-                  <h3 id="iphone-build-title">iPhone</h3>
-                  <span class="build-number">v<span data-version-number>0.21.0</span><span class="build-inline"> (<span data-build-number>1593</span>)</span></span>
-                  <span class="fresh-badge" data-fresh-badge hidden>New</span>
-                </div>
-                <p class="build-meta"><time class="release-time" data-release-time datetime="2026-12-20T09:18:00Z">Dec 20, 2026, 9:18 AM UTC</time></p>
-              </div>
-              <div class="build-actions">
-                <a class="download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-50603257736/Lineup-iPhone-0.21.0-1593.ipa" aria-label="Download the latest Lineup iPhone IPA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14m-5.5-5.5L12 18l5.5-5.5"/></svg>IPA</a>
-                <button class="sign-direct" type="button" data-sign-ipa data-sign-label="Lineup (iPhone)" aria-label="Sign Lineup iPhone in Web Signer" title="Sign in Web Signer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8.5 19 4 20ZM14.5 6l3.5 3.5"/></svg>Sign</button>
-                <button class="ipa-copy" type="button" data-copy-ipa aria-label="Copy the Lineup iPhone IPA link" title="Copy IPA link"><svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><svg class="icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="sr-only ipa-copy-label">Copy link</span></button>
-              </div>
-            </section>
-            <section class="build" data-bundle="com.nulldev85.NullSports" aria-labelledby="tvos-build-title">
-              <div class="build-info">
-                <div class="build-top">
-                  <h3 id="tvos-build-title">Apple TV</h3>
-                  <span class="build-number">v<span data-version-number>0.21.0</span><span class="build-inline"> (<span data-build-number>1306</span>)</span></span>
-                  <span class="fresh-badge" data-fresh-badge hidden>New</span>
-                </div>
-                <p class="build-meta"><time class="release-time" data-release-time datetime="2026-12-20T09:18:00Z">Dec 20, 2026, 9:18 AM UTC</time></p>
-              </div>
-              <div class="build-actions">
-                <a class="download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-tvos-50603257754-1/Lineup-tvOS-0.21.0-1306.ipa" aria-label="Download the latest Lineup Apple TV IPA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14m-5.5-5.5L12 18l5.5-5.5"/></svg>IPA</a>
-                <button class="ipa-copy" type="button" data-copy-ipa aria-label="Copy the Lineup Apple TV IPA link" title="Copy IPA link"><svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><svg class="icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="sr-only ipa-copy-label">Copy link</span></button>
-              </div>
-            </section>
+    <div class="trip" id="trip">
+      <div class="stop"></div><div class="stop"></div>
+      <div class="view">
+        <canvas id="field" data-shapes="assets/field.png?v=1" aria-hidden="true"></canvas>
+        <div class="stage">
+          <header class="site-top">
+            <nav class="site-nav" aria-label="Tools">
+              <button class="cmd" type="button" data-open-dialog="web-signer" aria-haspopup="dialog" aria-controls="web-signer" aria-label="Web signer"><i></i>signer</button>
+              <button class="cmd" type="button" data-open-dialog="appletv-install" aria-haspopup="dialog" aria-controls="appletv-install" aria-label="Apple TV guide"><i></i>apple tv</button>
+              <span id="pwa-banner"><button class="cmd" id="pwa-open" type="button" data-open-dialog="install-webapp" aria-haspopup="dialog" aria-controls="install-webapp" aria-label="Install the web app"><i></i>install</button></span>
+            </nav>
+          </header>
+          <div id="hole"></div>
+          <div class="names" role="group" aria-label="Choose an app">
+            <div class="names-row" id="names"><button type="button" data-go>Lineup</button><button type="button" data-go>NullSign</button></div>
           </div>
-          <div class="app-foot">
-          <button class="whats-new" type="button" data-open-dialog="lineup-release" data-teaser-for="com.nulldev85.NullSports.iOS" aria-haspopup="dialog" aria-controls="lineup-release">
-            <span class="whats-new-tag">New</span>
-            <span class="whats-new-text" data-teaser-text>Hide and reorder any library shelf now, yes even VOD</span>
-            <span class="whats-new-arrow" aria-hidden="true">›</span>
-          </button>
-          <div class="app-actions">
-            <button class="notes-button" type="button" data-open-dialog="lineup-features" aria-haspopup="dialog" aria-controls="lineup-features">Features</button>
-            <button class="notes-button" type="button" data-open-dialog="lineup-release" aria-haspopup="dialog" aria-controls="lineup-release">Release notes</button>
-          </div>
+          <div class="panels">
+            <article class="app" id="lineup" data-app aria-label="Lineup">
+              <p class="app-summary">Live sports, live TV and your own library, on iPhone and Apple TV.</p>
+              <section class="build" data-bundle="com.nulldev85.NullSports.iOS" aria-label="Lineup iPhone build">
+                <div>
+                  <h3>iPhone<span class="fresh-badge" data-fresh-badge hidden>new</span></h3>
+                  <p class="build-meta"><span data-version-number>0.21.0</span> (<span data-build-number>1635</span>), <time data-release-time datetime="2027-01-01T08:33:13.000Z"></time></p>
+                </div>
+                <div class="build-actions">
+                  <a class="cmd download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-53110259881/Lineup-iPhone-0.21.0-1635.ipa" aria-label="Download the latest Lineup iPhone IPA"><i></i>ipa</a>
+                  <button class="cmd" type="button" data-sign-ipa data-sign-label="Lineup (iPhone)" aria-label="Sign Lineup iPhone in the web signer"><i></i>sign</button>
+                  <button class="cmd" type="button" data-copy-ipa aria-label="Copy the Lineup iPhone IPA link"><i></i><span class="ipa-copy-label">copy</span></button>
+                </div>
+              </section>
+              <section class="build" data-bundle="com.nulldev85.NullSports" aria-label="Lineup Apple TV build">
+                <div>
+                  <h3>Apple TV<span class="fresh-badge" data-fresh-badge hidden>new</span></h3>
+                  <p class="build-meta"><span data-version-number>0.21.0</span> (<span data-build-number>1353</span>), <time data-release-time datetime="2027-01-01T08:17:58.000Z"></time></p>
+                </div>
+                <div class="build-actions">
+                  <a class="cmd download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsports-source-tvos-53110259822-1/Lineup-tvOS-0.21.0-1353.ipa" aria-label="Download the latest Lineup Apple TV IPA"><i></i>ipa</a>
+                  <button class="cmd" type="button" data-copy-ipa aria-label="Copy the Lineup Apple TV IPA link"><i></i><span class="ipa-copy-label">copy</span></button>
+                </div>
+              </section>
+              <div class="app-actions">
+                <button class="cmd" type="button" data-open-dialog="lineup-release" aria-haspopup="dialog" aria-controls="lineup-release"><i></i>release notes</button>
+                <button class="cmd" type="button" data-open-dialog="lineup-features" aria-haspopup="dialog" aria-controls="lineup-features"><i></i>features</button>
+              </div>
+            </article>
+            <article class="app" id="nullsign" data-app aria-label="NullSign">
+              <p class="app-summary">Sign and install apps right on your iPhone, with your own certificate.</p>
+              <section class="build" data-bundle="com.elmat.NullSign" aria-label="NullSign build">
+                <div>
+                  <h3>iPhone<span class="fresh-badge" data-fresh-badge hidden>new</span></h3>
+                  <p class="build-meta"><span data-version-number>2.0.0</span> (<span data-build-number>102</span>), <time data-release-time datetime="2026-12-31T03:17:04.000Z"></time></p>
+                </div>
+                <div class="build-actions">
+                  <a class="cmd download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsign-source-52890387385/NullSign-2.0.0-102.ipa" aria-label="Download the latest NullSign IPA"><i></i>ipa</a>
+                  <button class="cmd" type="button" data-sign-ipa data-sign-label="NullSign (iOS)" aria-label="Sign NullSign in the web signer"><i></i>sign</button>
+                  <button class="cmd" type="button" data-copy-ipa aria-label="Copy the NullSign IPA link"><i></i><span class="ipa-copy-label">copy</span></button>
+                </div>
+              </section>
+              <div class="app-actions">
+                <button class="cmd" type="button" data-open-dialog="nullsign-release" aria-haspopup="dialog" aria-controls="nullsign-release"><i></i>release notes</button>
+                <button class="cmd" type="button" data-open-dialog="nullsign-features" aria-haspopup="dialog" aria-controls="nullsign-features"><i></i>features</button>
+              </div>
+            </article>
           </div>
         </div>
-      </article>
-
-      <article class="app" id="nullsign" data-project-card aria-labelledby="nullsign-name">
-        <div class="shot"><img src="assets/nullsign-solid.webp" srcset="assets/nullsign-solid-900.webp 900w, assets/nullsign-solid.webp 1800w" sizes="(max-width: 720px) 48vw, 35vw" width="1800" height="1350" loading="eager" alt=""></div>
-        <h2 class="app-name" id="nullsign-name">NullSign</h2>
-        <p class="app-kind">iOS signing &amp; install</p>
-        <div class="app-body" id="nullsign-details">
-          <p class="app-summary">NullSign signs and installs iOS apps on your device using your own Apple signing certificate and provisioning profile.<span class="summary-more"> Import an IPA or download one from an app source, then tap Install to sign it with your saved settings and follow its progress through installation.</span></p>
-          <div class="builds">
-            <section class="build" data-bundle="com.elmat.NullSign" aria-label="Latest NullSign build">
-              <div class="build-info">
-                <div class="build-top">
-                  <h3>iOS</h3>
-                  <span class="build-number">v<span data-version-number>2.0.0</span><span class="build-inline"> (<span data-build-number>90</span>)</span></span>
-                  <span class="fresh-badge" data-fresh-badge hidden>New</span>
-                </div>
-                <p class="build-meta"><time class="release-time" data-release-time datetime="2026-12-16T04:27:20Z">Dec 15, 2026, 8:27 PM PST</time></p>
-              </div>
-              <div class="build-actions">
-                <a class="download" data-download href="https://github.com/nulldev85/AppSource/releases/download/dist-nullsign-source-49716505718/NullSign-2.0.0-90.ipa" aria-label="Download the latest NullSign IPA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14m-5.5-5.5L12 18l5.5-5.5"/></svg>IPA</a>
-                <button class="sign-direct" type="button" data-sign-ipa data-sign-label="NullSign (iOS)" aria-label="Sign NullSign in Web Signer" title="Sign in Web Signer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8.5 19 4 20ZM14.5 6l3.5 3.5"/></svg>Sign</button>
-                <button class="ipa-copy" type="button" data-copy-ipa aria-label="Copy the NullSign IPA link" title="Copy IPA link"><svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg><svg class="icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="sr-only ipa-copy-label">Copy link</span></button>
-              </div>
-            </section>
-          </div>
-          <div class="app-foot">
-          <button class="whats-new" type="button" data-open-dialog="nullsign-release" data-teaser-for="com.elmat.NullSign" aria-haspopup="dialog" aria-controls="nullsign-release">
-            <span class="whats-new-tag">New</span>
-            <span class="whats-new-text" data-teaser-text>Apple TV installs are way faster now with fewer connection handshakes and quicker Wi-Fi uploads.</span>
-            <span class="whats-new-arrow" aria-hidden="true">›</span>
-          </button>
-          <div class="app-actions">
-            <button class="notes-button" type="button" data-open-dialog="nullsign-features" aria-haspopup="dialog" aria-controls="nullsign-features">Features</button>
-            <button class="notes-button" type="button" data-open-dialog="nullsign-release" aria-haspopup="dialog" aria-controls="nullsign-release">Release notes</button>
-          </div>
-          </div>
-        </div>
-      </article>
+      </div>
     </div>
 
-    <section class="source-section" aria-label="App source">
-      <div class="source-panel">
+    <section class="source-section" aria-labelledby="source-title">
+      <h2 id="source-title">Get both from one link</h2>
       <div class="source">
-        <span class="source-label">App source</span>
         <code class="source-url" title="https://raw.githubusercontent.com/nulldev85/AppSource/main/apps.json">raw.githubusercontent.com/nulldev85/AppSource/main/apps.json</code>
-        <button class="copy-repo" id="repo-copy" type="button" aria-label="Copy the AppSource URL for your signer">
-          <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
-          <svg class="icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
-          <span id="repo-copy-label">Copy</span>
-        </button>
+        <button class="cmd" id="repo-copy" type="button" aria-label="Copy the app source link"><i></i><span id="repo-copy-label">copy</span></button>
       </div>
-      <div class="source-quick" role="group" aria-label="Add source in one tap">
-        <a class="source-chip is-nullsign" href="nullsign://source/https://raw.githubusercontent.com/nulldev85/AppSource/main/apps.json"><img src="assets/nullsign-icon.png" width="15" height="15" alt="">Add to NullSign</a>
-        <a class="source-chip" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json">AltStore</a>
-        <a class="source-chip" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json">SideStore</a>
-      </div>
+      <div class="source-quick" role="group" aria-label="Add the source in one tap">
+        <a class="cmd" href="nullsign://source/https://raw.githubusercontent.com/nulldev85/AppSource/main/apps.json"><i></i>add to NullSign</a>
+        <a class="cmd" href="altstore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json"><i></i>AltStore</a>
+        <a class="cmd" href="sidestore://source?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnulldev85%2FAppSource%2Fmain%2Fapps.json"><i></i>SideStore</a>
       </div>
       <p class="source-hint">Every IPA here is unsigned, so install it through a compatible signer.<span class="feed-status" data-feed-status></span></p>
     </section>
 
     <dialog class="release-dialog quick-bubble" id="lineup-release" aria-labelledby="lineup-release-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">Lineup · latest release</p><h2 id="lineup-release-title" tabindex="-1" autofocus>Release notes</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close release notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><canvas data-mark="0" aria-hidden="true"></canvas><div><p class="dialog-kicker">Lineup</p><h2 id="lineup-release-title" tabindex="-1" autofocus>Release notes</h2></div><button class="dialog-close cmd" type="button" data-dialog-close aria-label="Close release notes"><i></i>x</button></header>
         <div class="dialog-content">
         <p class="dialog-intro">Here’s what’s new in Lineup on iPhone and Apple TV.</p>
-        <section class="release-build" data-release-notes-bundle="com.nulldev85.NullSports.iOS" data-notes-build="0.21.0-1593">
-          <div class="release-build-head"><h3>iPhone &amp; Apple TV</h3><span class="release-build-version">v<span data-release-version-for="com.nulldev85.NullSports.iOS">0.21.0</span> · Builds <span data-release-build-for="com.nulldev85.NullSports.iOS">1593</span> / <span data-release-build-for="com.nulldev85.NullSports">1306</span></span></div>
+        <section class="release-build" data-release-notes-bundle="com.nulldev85.NullSports.iOS" data-notes-build="0.21.0-1635">
+          <div class="release-build-head"><h3>iPhone &amp; Apple TV</h3><span class="release-build-version">v<span data-release-version-for="com.nulldev85.NullSports.iOS">0.21.0</span> · Builds <span data-release-build-for="com.nulldev85.NullSports.iOS">1635</span> / <span data-release-build-for="com.nulldev85.NullSports">1353</span></span></div>
           <ul class="release-list" data-release-notes-list>
-            <li>hide and reorder any library shelf now, yes even VOD</li>
-            <li>external players (Infuse, VLC, VidHub, SenPlayer, Outplayer) + watch history pickup</li>
-            <li>way faster scrolling and navigation on iOS and tvOS</li>
-            <li>evicted that stuck Silo error banner on tvOS</li>
-            <li>better Christmas lights</li>
+            <li>sports channels are ready when you open the app. no more waiting on it to match every game</li>
+            <li>guide loads faster, and only redownloads when something actually changed</li>
+            <li>posters, logos and crests load before you get to the tab. first launch still has to download them</li>
+            <li>artwork sticks around when you leave the app and come back</li>
+            <li>fixed a few crashes, and one on tvOS that was coming for anyone with a huge watch history</li>
+            <li>tvOS: older builds might not read a long watch history after this one, so rolling back isn't a great idea</li>
           </ul>
         </section>
         </div>
@@ -641,14 +422,19 @@
 
     <dialog class="release-dialog quick-bubble" id="nullsign-release" aria-labelledby="nullsign-release-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">NullSign · latest release</p><h2 id="nullsign-release-title" tabindex="-1" autofocus>Release notes</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close release notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><canvas data-mark="1" aria-hidden="true"></canvas><div><p class="dialog-kicker">NullSign</p><h2 id="nullsign-release-title" tabindex="-1" autofocus>Release notes</h2></div><button class="dialog-close cmd" type="button" data-dialog-close aria-label="Close release notes"><i></i>x</button></header>
         <div class="dialog-content">
         <p class="dialog-intro">The latest NullSign build is the current iOS signing and installation release.</p>
-        <section class="release-build" data-release-notes-bundle="com.elmat.NullSign" data-notes-build="2.0.0-90">
-          <div class="release-build-head"><h3>iOS</h3><span class="release-build-version">v<span data-release-version-for="com.elmat.NullSign">2.0.0</span> · Build <span data-release-build-for="com.elmat.NullSign">90</span></span></div>
-          <p class="release-build-info" data-feed-description-for="com.elmat.NullSign">Published from the latest successful main-branch build.</p>
+        <section class="release-build" data-release-notes-bundle="com.elmat.NullSign" data-notes-build="2.0.0-102">
+          <div class="release-build-head"><h3>iOS</h3><span class="release-build-version">v<span data-release-version-for="com.elmat.NullSign">2.0.0</span> · Build <span data-release-build-for="com.elmat.NullSign">102</span></span></div>
           <ul class="release-list" data-release-notes-list>
-            <li>Apple TV installs are way faster now. I cut out the extra connection handshakes and sped up how apps upload over WiFi so big tvOS installs stop dragging.</li>
+            <li>Fixed the Update button. It was downloading your update and then just... leaving it there. My bad.</li>
+            <li>The new look was supposed to drop earlier, but I wasn't completely happy with it yet. Now I am. Perfectionism is a disease.</li>
+            <li>New Apps page. Everything from all your repos, sorted by category, with the latest version up front. Scrolling through 4,000 apps is no longer a hobby.</li>
+            <li>App pages got a glow up. The icon floats now. Does it need to? No. Are you going to stare at it? Yes.</li>
+            <li>Tabs steal their colors from the icons inside them. They look better than your home screen.</li>
+            <li>Your repo list moved to Settings > Sources > Repositories. It's not gone, put the pitchfork down.</li>
+            <li>Everything's faster too.</li>
           </ul>
         </section>
         </div>
@@ -657,7 +443,7 @@
 
     <dialog class="release-dialog quick-bubble" id="lineup-features" aria-labelledby="lineup-features-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">Lineup · what it does</p><h2 id="lineup-features-title" tabindex="-1" autofocus>Features</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><canvas data-mark="0" aria-hidden="true"></canvas><div><p class="dialog-kicker">Lineup</p><h2 id="lineup-features-title" tabindex="-1" autofocus>Features</h2></div><button class="dialog-close cmd" type="button" data-dialog-close aria-label="Close features"><i></i>x</button></header>
         <div class="dialog-content">
         <div class="feature-list" aria-label="Lineup features">
           <section class="feature"><h3>Live sports &amp; teams</h3><p>Follow the NFL, NBA, NHL, MLB, college football and basketball, soccer, tennis, UFC, Formula 1 and NASCAR. Check schedules, live scores and team pages, then jump straight to the channel showing a game, or to your provider’s catch-up when it has one. On iPhone, a game that hasn’t started opens its own page, with each side’s recent form and every channel showing it across your playlists. If a channel won’t start, Lineup moves on to the next one and remembers which channels let you down. NFL teams you follow also get Game Replays. Hide the sports you don’t watch, and choose which Top 25 shows next to college teams.</p></section>
@@ -674,7 +460,7 @@
 
     <dialog class="release-dialog quick-bubble" id="nullsign-features" aria-labelledby="nullsign-features-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">NullSign · what it does</p><h2 id="nullsign-features-title" tabindex="-1" autofocus>Features</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><canvas data-mark="1" aria-hidden="true"></canvas><div><p class="dialog-kicker">NullSign</p><h2 id="nullsign-features-title" tabindex="-1" autofocus>Features</h2></div><button class="dialog-close cmd" type="button" data-dialog-close aria-label="Close features"><i></i>x</button></header>
         <div class="dialog-content">
         <div class="feature-list" aria-label="NullSign features">
           <section class="feature"><h3>Sign on your device</h3><p>Use your own .p12 certificate and matching .mobileprovision profile to sign an IPA right on your iPhone. Your certificate never gets uploaded to a remote signing service.</p></section>
@@ -692,7 +478,7 @@
 
     <dialog class="release-dialog" id="appletv-install" aria-labelledby="appletv-install-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">NullSign on iPhone → Apple TV</p><h2 id="appletv-install-title" tabindex="-1" autofocus>Sideload onto Apple TV</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close Apple TV guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><canvas data-mark="1" aria-hidden="true"></canvas><div><p class="dialog-kicker">NullSign on iPhone → Apple TV</p><h2 id="appletv-install-title" tabindex="-1" autofocus>Sideload onto Apple TV</h2></div><button class="dialog-close cmd" type="button" data-dialog-close aria-label="Close Apple TV guide"><i></i>x</button></header>
         <div class="dialog-content">
           <p class="install-needs">You need <strong>NullSign 2.0</strong> on your iPhone, a <strong>tvOS IPA</strong>, and a <strong>tvOS signing certificate and profile</strong> valid for your Apple TV. Your iPhone profile alone won’t work. Browse certificates: <a href="https://flarestore.vip/" target="_blank" rel="noopener noreferrer">Flarestore ↗</a> · <a href="https://arcticsign.app/" target="_blank" rel="noopener noreferrer">Arcticsign ↗</a>. Use your Apple TV’s UDID. Confirm tvOS support with Arcticsign before ordering.</p>
           <ol class="install-steps">
@@ -721,9 +507,9 @@
 
     <dialog class="release-dialog quick-bubble" id="install-webapp" aria-labelledby="install-webapp-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">Null’s Apps · Web App</p><h2 id="install-webapp-title" tabindex="-1" autofocus>Install</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close install guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><canvas data-mark="1" aria-hidden="true"></canvas><div><p class="dialog-kicker">Null’s Apps</p><h2 id="install-webapp-title" tabindex="-1" autofocus>Install</h2></div><button class="dialog-close cmd" type="button" data-dialog-close aria-label="Close install guide"><i></i>x</button></header>
         <div class="dialog-content">
-          <button class="pwa-btn is-primary" id="pwa-install" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11.5m-4.5-4.5L12 15.5l4.5-4.5"/><path d="M5 20h14"/></svg>Install now</button>
+          <button class="cmd" id="pwa-install" type="button" hidden><i></i>install now</button>
           <div class="pwa-devices">
             <details class="install-trouble pwa-device" name="pwa-device" data-pwa-device="ios">
               <summary class="help-toggle">iPhone &amp; iPad</summary>
@@ -753,7 +539,7 @@
 
     <dialog class="release-dialog" id="web-signer" aria-labelledby="web-signer-title">
       <div class="dialog-body">
-        <header class="dialog-head"><div><p class="dialog-kicker">Sign on this device · Beta</p><h2 id="web-signer-title">Web signer</h2></div><button class="dialog-close" type="button" data-dialog-close aria-label="Close web signer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <header class="dialog-head"><canvas data-mark="1" aria-hidden="true"></canvas><div><p class="dialog-kicker">Sign on this device · Beta</p><h2 id="web-signer-title">Web signer</h2></div><button class="dialog-close cmd" type="button" data-dialog-close aria-label="Close web signer"><i></i>x</button></header>
         <div class="dialog-content"><iframe class="signer-frame" id="signer-frame" src="https://signer.mateomedia.link/" loading="eager" title="Local IPA signing" sandbox="allow-scripts allow-same-origin allow-downloads allow-top-navigation-by-user-activation allow-popups" allow="clipboard-write" referrerpolicy="no-referrer"></iframe></div>
       </div>
     </dialog>
@@ -765,9 +551,10 @@
 
   <p class="action-status" id="action-status" role="status" aria-live="polite" aria-atomic="true"></p>
   <script src="release-notes.js?v=2"></script>
+  <script src="field.js?v=2"></script>
   <script>
     (() => {
-      const controls = ".download, .sign-direct, .ipa-copy, .notes-button, .nav-button, .whats-new, .copy-repo, .source-chip, .dialog-close, .float-mark, .help-toggle, .pwa-btn";
+      const controls = ".cmd, .help-toggle";
       // Explicit held state also works on touch browsers that omit :active.
       let heldPointer = null;
       const releasePointerPress = () => {
@@ -840,11 +627,11 @@
         const diffMs = Date.now() - date.getTime();
         if (diffMs < 0) return formatReleaseTime(date);
         const mins = Math.floor(diffMs / 60000);
-        if (mins < 60) return mins < 2 ? "Updated just now" : `Updated ${mins}m ago`;
+        if (mins < 60) return mins < 2 ? "just now" : `${mins}m ago`;
         const hours = Math.floor(mins / 60);
-        if (hours < 24) return `Updated ${hours}h ago`;
+        if (hours < 24) return `${hours}h ago`;
         const days = Math.floor(hours / 24);
-        if (days < 14) return `Updated ${days}d ago`;
+        if (days < 14) return `${days}d ago`;
         return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(date);
       };
       const applyBuildFreshness = (node, iso) => {
@@ -950,12 +737,10 @@
       repoButton.addEventListener("click", async () => {
         window.clearTimeout(resetCopyLabel);
         const copied = await copyText(appSourceURL);
-        repoLabel.textContent = copied ? "Copied" : "Copy failed";
+        repoLabel.textContent = copied ? "done" : "fail";
         announceAction(copied ? "Source URL copied" : "Couldn’t copy. Try again.");
-        repoButton.classList.toggle("is-copied", copied);
         resetCopyLabel = window.setTimeout(() => {
-          repoLabel.textContent = "Copy";
-          repoButton.classList.remove("is-copied");
+          repoLabel.textContent = "copy";
         }, 1900);
       });
 
@@ -982,13 +767,11 @@
           const link = button.closest(".build-actions")?.querySelector("a.download");
           if (!link) return;
           const copied = await copyText(link.href);
-          if (label) label.textContent = copied ? "Copied" : "Try again";
-          button.classList.toggle("is-copied", copied);
+          if (label) label.textContent = copied ? "done" : "fail";
           announceAction(copied ? "IPA link copied" : "Couldn’t copy. Try again.");
           clearTimeout(resetLabel);
           resetLabel = setTimeout(() => {
-            if (label) label.textContent = "Copy link";
-            button.classList.remove("is-copied");
+            if (label) label.textContent = "copy";
           }, 1900);
         });
       });
@@ -1021,14 +804,6 @@
         document.querySelectorAll("[data-release-build-for]").forEach(node => {
           if (node.dataset.releaseBuildFor === bundle) node.textContent = release.buildVersion;
         });
-        document.querySelectorAll("[data-feed-description-for]").forEach(node => {
-          if (node.dataset.feedDescriptionFor !== bundle) return;
-          const date = release.date ? new Date(release.date) : null;
-          const dateLabel = date && !Number.isNaN(date.getTime())
-            ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date)
-            : "Latest build";
-          node.textContent = `${dateLabel} · Sign this IPA before installing.`;
-        });
         document.querySelectorAll("[data-release-notes-bundle]").forEach(section => {
           if (section.dataset.releaseNotesBundle !== bundle) return;
           const bullets = globalThis.AppReleaseNotes?.items?.(release.localizedDescription) ?? [];
@@ -1056,13 +831,6 @@
             list.before(heading);
           }
           section.dataset.notesBuild = buildKey;
-          if (bullets.length) {
-            document.querySelectorAll("[data-teaser-for]").forEach(teaser => {
-              if (teaser.dataset.teaserFor !== bundle) return;
-              const text = teaser.querySelector("[data-teaser-text]");
-              if (text) text.textContent = bullets[0].charAt(0).toUpperCase() + bullets[0].slice(1);
-            });
-          }
         });
       };
       const feedStatus = document.querySelector("[data-feed-status]");
